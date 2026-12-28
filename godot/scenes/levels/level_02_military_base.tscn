@@ -1,0 +1,211 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/level_02_military_base.gd" id="1_lvl"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/military_base_parallax.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_soldier.tscn" id="4_soldier"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_turret.tscn" id="5_turret"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_robot.tscn" id="6_robot"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_helicopter.tscn" id="7_heli"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/boss_colossus.tscn" id="8_boss"]
+[ext_resource type="PackedScene" path="res://scenes/environment/destructible_crate.tscn" id="9_crate"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/weapon_pickup.tscn" id="10_pickup"]
+[ext_resource type="Resource" path="res://resources/weapons/shotgun.tres" id="11_sg"]
+[ext_resource type="Resource" path="res://resources/weapons/laser_gun.tres" id="12_lg"]
+[ext_resource type="Resource" path="res://resources/weapons/rocket_launcher.tres" id="13_rl"]
+[ext_resource type="Script" path="res://scripts/environment/checkpoint.gd" id="14_cp"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="15_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="16_pause"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
+size = Vector2(4200, 110)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_plat"]
+size = Vector2(280, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cp"]
+size = Vector2(48, 120)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(30, 720)
+
+[node name="Level02MilitaryBase" type="Node2D"]
+script = ExtResource("1_lvl")
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="FarLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.16, 0.0)
+motion_mirroring = Vector2(1280, 0)
+
+[node name="Backdrop" type="Sprite2D" parent="ParallaxBackground/FarLayer"]
+position = Vector2(640, 360)
+texture = ExtResource("2_bg")
+
+[node name="WorldGeometry" type="Node2D" parent="."]
+
+[node name="Ground" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(2100, 665)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Ground"]
+shape = SubResource("RectangleShape2D_ground")
+
+[node name="SteelBase" type="Polygon2D" parent="WorldGeometry/Ground"]
+color = Color(0.22, 0.25, 0.28, 1)
+polygon = PackedVector2Array(-2100, -55, 2100, -55, 2100, 55, -2100, 55)
+
+[node name="SteelTop" type="Polygon2D" parent="WorldGeometry/Ground"]
+color = Color(0.42, 0.48, 0.52, 1)
+polygon = PackedVector2Array(-2100, -55, 2100, -55, 2100, -36, -2100, -36)
+
+[node name="HazardStripe" type="Polygon2D" parent="WorldGeometry/Ground"]
+color = Color(0.88, 0.65, 0.16, 1)
+polygon = PackedVector2Array(-2100, -36, 2100, -36, 2100, -28, -2100, -28)
+
+[node name="LeftBoundary" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(-15, 360)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/LeftBoundary"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightBoundary" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(4215, 360)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/RightBoundary"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Platform1" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(720, 470)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Platform1"]
+shape = SubResource("RectangleShape2D_plat")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="WorldGeometry/Platform1"]
+color = Color(0.36, 0.42, 0.46, 1)
+polygon = PackedVector2Array(-140, -13, 140, -13, 140, 13, -140, 13)
+
+[node name="Platform2" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(1480, 410)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Platform2"]
+shape = SubResource("RectangleShape2D_plat")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="WorldGeometry/Platform2"]
+color = Color(0.36, 0.42, 0.46, 1)
+polygon = PackedVector2Array(-140, -13, 140, -13, 140, 13, -140, 13)
+
+[node name="Platform3" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(2380, 450)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Platform3"]
+shape = SubResource("RectangleShape2D_plat")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="WorldGeometry/Platform3"]
+color = Color(0.36, 0.42, 0.46, 1)
+polygon = PackedVector2Array(-140, -13, 140, -13, 140, 13, -140, 13)
+
+[node name="BossPlatform" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(3320, 455)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/BossPlatform"]
+shape = SubResource("RectangleShape2D_plat")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="WorldGeometry/BossPlatform"]
+color = Color(0.42, 0.46, 0.5, 1)
+polygon = PackedVector2Array(-140, -13, 140, -13, 140, 13, -140, 13)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Crate1" parent="Props" instance=ExtResource("9_crate")]
+position = Vector2(540, 610)
+
+[node name="Crate2" parent="Props" instance=ExtResource("9_crate")]
+position = Vector2(1820, 610)
+
+[node name="Crate3" parent="Props" instance=ExtResource("9_crate")]
+position = Vector2(2880, 610)
+
+[node name="PickupShotgun" parent="Props" instance=ExtResource("10_pickup")]
+position = Vector2(720, 420)
+weapon_resource = ExtResource("11_sg")
+
+[node name="PickupLaser" parent="Props" instance=ExtResource("10_pickup")]
+position = Vector2(1480, 360)
+weapon_resource = ExtResource("12_lg")
+
+[node name="PickupRocket" parent="Props" instance=ExtResource("10_pickup")]
+position = Vector2(3320, 405)
+weapon_resource = ExtResource("13_rl")
+bonus_grenades = 3
+
+[node name="Checkpoint1" type="Area2D" parent="Props"]
+position = Vector2(2680, 550)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("14_cp")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Checkpoint1"]
+shape = SubResource("RectangleShape2D_cp")
+
+[node name="Pole" type="Polygon2D" parent="Props/Checkpoint1"]
+color = Color(0.2, 0.22, 0.24, 1)
+polygon = PackedVector2Array(-4, -60, 4, -60, 4, 60, -4, 60)
+
+[node name="Beacon" type="Polygon2D" parent="Props/Checkpoint1"]
+position = Vector2(0, -56)
+color = Color(1, 0.72, 0.16, 1)
+polygon = PackedVector2Array(-14, -10, 14, -10, 14, 10, -14, 10)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Soldier1" parent="Enemies" instance=ExtResource("4_soldier")]
+position = Vector2(680, 610)
+
+[node name="Robot1" parent="Enemies" instance=ExtResource("6_robot")]
+position = Vector2(1080, 610)
+
+[node name="Turret1" parent="Enemies" instance=ExtResource("5_turret")]
+position = Vector2(1480, 397)
+
+[node name="Heli1" parent="Enemies" instance=ExtResource("7_heli")]
+position = Vector2(1740, 210)
+
+[node name="Soldier2" parent="Enemies" instance=ExtResource("4_soldier")]
+position = Vector2(2040, 610)
+
+[node name="Robot2" parent="Enemies" instance=ExtResource("6_robot")]
+position = Vector2(2380, 437)
+
+[node name="Heli2" parent="Enemies" instance=ExtResource("7_heli")]
+position = Vector2(2600, 190)
+
+[node name="Turret2" parent="Enemies" instance=ExtResource("5_turret")]
+position = Vector2(2980, 610)
+
+[node name="BossColossus" parent="Enemies" instance=ExtResource("8_boss")]
+position = Vector2(3960, 610)
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(180, 610)
+
+[node name="HUD" parent="." instance=ExtResource("15_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("16_pause")]

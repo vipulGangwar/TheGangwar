@@ -1,19 +1,23 @@
 class_name Player
 extends CharacterBody2D
-## Modular 2D run-and-gun player controller supporting 8-way aim, jump, crouch, shoot, hurt & respawn.
+## Modular 2D run-and-gun player controller with 8-way aim, jump, crouch, weapon switching, grenades & respawn.
 
 signal damaged(current_hp: int)
 signal fired(direction: Vector2)
 
-@export var move_speed: float = 320.0
-@export var jump_velocity: float = -660.0
+@export var move_speed: float = 330.0
+@export var jump_velocity: float = -670.0
 @export var gravity_scale: float = 1750.0
 @export var bullet_scene: PackedScene
+@export var grenade_scene: PackedScene
 @export var weapon: WeaponData
+@export var weapon_arsenal: Array[WeaponData] = []
 
 var facing: int = 1
 var is_crouching: bool = false
+var _weapon_index: int = 0
 var _fire_timer: float = 0.0
+var _grenade_timer: float = 0.0
 var _invuln_timer: float = 1.2
 var _run_phase: float = 0.0
 var _muzzle_timer: float = 0.0
@@ -29,9 +33,13 @@ var _crouch_height: float = 76.0
 
 func _ready() -> void:
 	add_to_group("player")
-	if weapon == null:
-		weapon = WeaponData.new()
-	GameState.set_weapon(weapon.display_name)
+	if weapon_arsenal.is_empty():
+		if weapon == null:
+			weapon = WeaponData.new()
+		weapon_arsenal.append(weapon)
+	else:
+		weapon = weapon_arsenal[0]
+	_update_weapon_hud()
 	if muzzle_flash:
 		muzzle_flash.visible = false
 	if collider and collider.shape is RectangleShape2D:
@@ -43,15 +51,21 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_fire_timer = max(0.0, _fire_timer - delta)
+	_grenade_timer = max(0.0, _grenade_timer - delta)
 	_invuln_timer = max(0.0, _invuln_timer - delta)
 	_muzzle_timer = max(0.0, _muzzle_timer - delta)
 
 	if muzzle_flash:
 		muzzle_flash.visible = _muzzle_timer > 0.0
 
-	# Blink during spawn/hurt invulnerability
 	if sprite:
 		sprite.modulate.a = 0.45 if (_invuln_timer > 0.0 and int(Time.get_ticks_msec() / 70) % 2 == 0) else 1.0
+
+	if Input.is_action_just_pressed("switch_weapon") and weapon_arsenal.size() > 1:
+		_weapon_index = (_weapon_index + 1) % weapon_arsenal.size()
+		weapon = weapon_arsenal[_weapon_index]
+		_update_weapon_hud()
+		AudioManager.play_sfx("hit")
 
 	var input_x: float = Input.get_axis("move_left", "move_right")
 	var aim_up: bool = Input.is_action_pressed("aim_up")
@@ -73,7 +87,6 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Simple responsive procedural animation (ready to swap for AnimatedSprite2D frames later)
 	if sprite:
 		sprite.flip_h = facing < 0
 		if is_on_floor() and absf(velocity.x) > 15.0:
@@ -91,7 +104,6 @@ func _physics_process(delta: float) -> void:
 		if not is_crouching:
 			sprite.scale.y = 1.0
 
-	# Multi-directional aim vector (Left, Right, Up, Diagonals, Down while airborne)
 	var aim_dir := Vector2(input_x, 0.0)
 	if aim_up:
 		aim_dir.y = -1.0
@@ -108,6 +120,27 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_pressed("shoot") and _fire_timer <= 0.0:
 		_fire_weapon(aim_dir)
+
+	if Input.is_action_just_pressed("grenade") and _grenade_timer <= 0.0:
+		_throw_grenade()
+
+
+func equip_weapon(new_weapon: WeaponData) -> void:
+	for i: int in weapon_arsenal.size():
+		if weapon_arsenal[i].display_name == new_weapon.display_name:
+			_weapon_index = i
+			weapon = weapon_arsenal[i]
+			_update_weapon_hud()
+			return
+	weapon_arsenal.append(new_weapon)
+	_weapon_index = weapon_arsenal.size() - 1
+	weapon = new_weapon
+	_update_weapon_hud()
+
+
+func _update_weapon_hud() -> void:
+	if weapon:
+		GameState.set_weapon("%s [%d/%d]" % [weapon.display_name, _weapon_index + 1, weapon_arsenal.size()])
 
 
 func _set_crouch(active: bool) -> void:
@@ -138,6 +171,17 @@ func _fire_weapon(aim_dir: Vector2) -> void:
 
 	AudioManager.play_sfx("shoot")
 	fired.emit(aim_dir)
+
+
+func _throw_grenade() -> void:
+	if grenade_scene == null or not GameState.use_grenade():
+		return
+	_grenade_timer = 0.55
+	var g := grenade_scene.instantiate() as Grenade
+	get_tree().current_scene.add_child(g)
+	g.global_position = global_position + Vector2(facing * 24.0, -72.0)
+	g.configure(Vector2(facing * 440.0, -520.0))
+	AudioManager.play_sfx("jump")
 
 
 func take_damage(amount: int = 1) -> void:

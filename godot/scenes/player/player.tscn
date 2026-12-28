@@ -1,19 +1,13 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/bullet.tscn" id="2_bullet"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player_commando.png" id="3_tex"]
-[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="4_wdata"]
-
-[sub_resource type="Resource" id="Resource_mg"]
-script = ExtResource("4_wdata")
-display_name = "Machine Gun"
-fire_interval = 0.13
-bullet_speed = 980.0
-damage = 1
-pellets = 1
-spread_radians = 0.0
-bullet_color = Color(1, 0.84, 0.25, 1)
+[ext_resource type="PackedScene" path="res://scenes/weapons/grenade.tscn" id="3_grenade"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player_commando.png" id="4_tex"]
+[ext_resource type="Resource" path="res://resources/weapons/machine_gun.tres" id="5_mg"]
+[ext_resource type="Resource" path="res://resources/weapons/shotgun.tres" id="6_sg"]
+[ext_resource type="Resource" path="res://resources/weapons/laser_gun.tres" id="7_lg"]
+[ext_resource type="Resource" path="res://resources/weapons/rocket_launcher.tres" id="8_rl"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p"]
 size = Vector2(44, 118)
@@ -23,11 +17,13 @@ collision_layer = 2
 collision_mask = 17
 script = ExtResource("1_player")
 bullet_scene = ExtResource("2_bullet")
-weapon = SubResource("Resource_mg")
+grenade_scene = ExtResource("3_grenade")
+weapon = ExtResource("5_mg")
+weapon_arsenal = Array[Resource("res://scripts/weapons/weapon_data.gd")]([ExtResource("5_mg"), ExtResource("6_sg"), ExtResource("7_lg"), ExtResource("8_rl")])
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 position = Vector2(0, -68)
-texture = ExtResource("3_tex")
+texture = ExtResource("4_tex")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -59)
@@ -45,7 +41,7 @@ polygon = PackedVector2Array(0, -5, 22, -11, 16, 0, 22, 11, 0, 5)
 position = Vector2(180, -140)
 limit_left = 0
 limit_top = 0
-limit_right = 3600
+limit_right = 4200
 limit_bottom = 720
 position_smoothing_enabled = true
 position_smoothing_speed = 7.0

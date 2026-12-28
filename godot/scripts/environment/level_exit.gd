@@ -1,6 +1,8 @@
 class_name LevelExit
 extends Area2D
-## Triggers Victory screen when the player clears the stage.
+## Transitions to next stage scene if set, otherwise triggers Victory screen.
+
+@export var next_scene_path: String = "res://scenes/levels/level_02_military_base.tscn"
 
 
 func _ready() -> void:
@@ -11,4 +13,7 @@ func _on_body_entered(body: Node) -> void:
 	if not body.is_in_group("player"):
 		return
 	AudioManager.play_sfx("victory")
-	GameState.trigger_victory()
+	if next_scene_path != "" and ResourceLoader.exists(next_scene_path):
+		get_tree().change_scene_to_file(next_scene_path)
+	else:
+		GameState.trigger_victory()

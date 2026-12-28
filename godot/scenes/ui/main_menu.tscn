@@ -40,12 +40,12 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -220.0
-offset_top = -230.0
+offset_top = -275.0
 offset_right = 220.0
-offset_bottom = -42.0
+offset_bottom = -36.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="CenterBox"]
 layout_mode = 2
@@ -57,13 +57,19 @@ text = "IRON VANGUARD"
 horizontal_alignment = 1
 
 [node name="StartButton" type="Button" parent="CenterBox"]
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "START JUNGLE MISSION"
+theme_override_font_sizes/font_size = 22
+text = "STAGE 1: JUNGLE"
+
+[node name="Stage2Button" type="Button" parent="CenterBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "STAGE 2: MILITARY BASE"
 
 [node name="QuitButton" type="Button" parent="CenterBox"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "QUIT"

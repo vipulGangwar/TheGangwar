@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+display_name = "Rocket Launcher"
+fire_interval = 0.48
+bullet_speed = 760.0
+damage = 5
+pellets = 1
+spread_radians = 0.0
+bullet_color = Color(1, 0.3, 0.2, 1)
