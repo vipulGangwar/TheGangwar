@@ -6,10 +6,12 @@ extends CanvasLayer
 @onready var weapon_label: Label = $TopBar/LeftBox/WeaponLabel
 @onready var grenade_label: Label = $TopBar/LeftBox/GrenadeLabel
 @onready var stage_label: Label = $TopBar/CenterBox/StageLabel
+@onready var objective_label: Label = $TopBar/CenterBox/ObjectiveLabel
 @onready var boss_box: VBoxContainer = $TopBar/CenterBox/BossBox
 @onready var boss_name_label: Label = $TopBar/CenterBox/BossBox/BossName
 @onready var boss_bar: ProgressBar = $TopBar/CenterBox/BossBox/BossBar
 @onready var score_label: Label = $TopBar/RightBox/ScoreLabel
+@onready var pause_btn: Button = $TopBar/RightBox/PauseButton
 @onready var end_panel: PanelContainer = $EndPanel
 @onready var end_title: Label = $EndPanel/VBox/EndTitle
 @onready var end_score: Label = $EndPanel/VBox/EndScore
@@ -31,10 +33,12 @@ func _ready() -> void:
 	GameState.ammo_changed.connect(_on_ammo_changed)
 	GameState.grenades_changed.connect(_on_grenades_changed)
 	GameState.stage_changed.connect(_on_stage_changed)
+	GameState.objective_changed.connect(_on_objective_changed)
 	GameState.boss_visibility_changed.connect(_on_boss_visibility_changed)
 	GameState.boss_health_changed.connect(_on_boss_health_changed)
 	GameState.game_over_triggered.connect(_on_game_over)
 	GameState.victory_triggered.connect(_on_victory)
+	pause_btn.pressed.connect(_on_pause_pressed)
 	retry_button.pressed.connect(_on_retry_pressed)
 	menu_button.pressed.connect(_on_menu_pressed)
 
@@ -79,6 +83,20 @@ func _on_grenades_changed(count: int) -> void:
 
 func _on_stage_changed(title: String) -> void:
 	stage_label.text = title
+
+
+func _on_objective_changed(text: String) -> void:
+	if objective_label:
+		objective_label.text = text
+
+
+func _on_pause_pressed() -> void:
+	if GameState.is_ended:
+		return
+	var ev := InputEventAction.new()
+	ev.action = "pause"
+	ev.pressed = true
+	Input.parse_input_event(ev)
 
 
 func _on_boss_visibility_changed(active: bool, boss_title: String) -> void:

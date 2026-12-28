@@ -19,6 +19,8 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 
 GameState="*res://scripts/autoload/game_state.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+FxPool="*res://scripts/autoload/fx_pool.gd"
+Transition="*res://scripts/autoload/transition.gd"
 
 [display]
 

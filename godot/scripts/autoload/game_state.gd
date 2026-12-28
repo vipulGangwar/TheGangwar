@@ -8,6 +8,7 @@ signal weapon_changed(weapon_name: String)
 signal ammo_changed(current: int, mag_size: int, reloading: bool)
 signal grenades_changed(count: int)
 signal stage_changed(stage_title: String)
+signal objective_changed(objective_text: String)
 signal boss_visibility_changed(active: bool, boss_title: String)
 signal boss_health_changed(current: int, maximum: int)
 signal checkpoint_reached(position: Vector2)
@@ -67,6 +68,10 @@ func set_weapon(weapon_name: String) -> void:
 
 func set_ammo(current: int, mag_size: int, reloading: bool) -> void:
 	ammo_changed.emit(current, mag_size, reloading)
+
+
+func set_objective(text: String) -> void:
+	objective_changed.emit(text)
 
 
 func use_grenade() -> bool:

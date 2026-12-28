@@ -11,6 +11,7 @@ var hp: int = 2
 
 func _ready() -> void:
 	hp = max_hp
+	add_to_group("destructible")
 
 
 func take_damage(amount: int = 1) -> void:
@@ -23,5 +24,6 @@ func take_damage(amount: int = 1) -> void:
 		)
 	if hp <= 0:
 		AudioManager.play_sfx("explosion")
+		FxPool.spawn_explosion(global_position + Vector2(0.0, -28.0), 0.7)
 		GameState.add_score(score_value)
 		queue_free()

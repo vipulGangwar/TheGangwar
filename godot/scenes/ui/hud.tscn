@@ -9,9 +9,9 @@ script = ExtResource("1_hud")
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 20.0
-offset_top = 14.0
+offset_top = 12.0
 offset_right = -20.0
-offset_bottom = 112.0
+offset_bottom = 126.0
 grow_horizontal = 2
 
 [node name="LeftBox" type="VBoxContainer" parent="TopBar"]
@@ -39,8 +39,8 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 17
-text = "WEAPON: MACHINE GUN [1/4]"
+theme_override_font_sizes/font_size = 16
+text = "ASSAULT RIFLE [1/5]  •  AMMO: 30/30"
 
 [node name="GrenadeLabel" type="Label" parent="TopBar/LeftBox"]
 layout_mode = 2
@@ -53,7 +53,7 @@ text = "GRENADES: 5 [Q]"
 [node name="CenterBox" type="VBoxContainer" parent="TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="StageLabel" type="Label" parent="TopBar/CenterBox"]
 layout_mode = 2
@@ -62,6 +62,15 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 20
 text = "STAGE 1: JUNGLE"
+horizontal_alignment = 1
+
+[node name="ObjectiveLabel" type="Label" parent="TopBar/CenterBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "OBJECTIVE: REACH EXTRACTION"
 horizontal_alignment = 1
 
 [node name="BossBox" type="VBoxContainer" parent="TopBar/CenterBox"]
@@ -82,13 +91,15 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(300, 18)
 layout_mode = 2
 size_flags_horizontal = 4
-max_value = 90.0
-value = 90.0
+max_value = 95.0
+value = 95.0
 show_percentage = false
 
 [node name="RightBox" type="VBoxContainer" parent="TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 6
+alignment = 1
 
 [node name="ScoreLabel" type="Label" parent="TopBar/RightBox"]
 layout_mode = 2
@@ -98,6 +109,12 @@ theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 24
 text = "SCORE: 00000"
 horizontal_alignment = 2
+
+[node name="PauseButton" type="Button" parent="TopBar/RightBox"]
+custom_minimum_size = Vector2(104, 34)
+layout_mode = 2
+size_flags_horizontal = 8
+text = "PAUSE"
 
 [node name="EndPanel" type="PanelContainer" parent="."]
 visible = false

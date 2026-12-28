@@ -1,6 +1,6 @@
 class_name LevelExit
 extends Area2D
-## Transitions to next stage scene if set, otherwise triggers Victory screen.
+## Transitions to next stage with cinematic screen fade, or triggers Victory if final stage.
 
 @export var next_scene_path: String = "res://scenes/levels/level_02_military_base.tscn"
 
@@ -14,6 +14,6 @@ func _on_body_entered(body: Node) -> void:
 		return
 	AudioManager.play_sfx("victory")
 	if next_scene_path != "" and ResourceLoader.exists(next_scene_path):
-		get_tree().change_scene_to_file(next_scene_path)
+		Transition.change_scene_faded(next_scene_path)
 	else:
 		GameState.trigger_victory()

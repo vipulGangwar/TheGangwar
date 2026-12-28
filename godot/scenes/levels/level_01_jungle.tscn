@@ -1,15 +1,22 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/level_01_jungle.gd" id="1_lvl"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/jungle_parallax.png" id="2_bg"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_soldier.tscn" id="4_soldier"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_turret.tscn" id="5_turret"]
-[ext_resource type="PackedScene" path="res://scenes/environment/destructible_crate.tscn" id="6_crate"]
-[ext_resource type="Script" path="res://scripts/environment/checkpoint.gd" id="7_cp"]
-[ext_resource type="Script" path="res://scripts/environment/level_exit.gd" id="8_exit"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="9_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="10_pause"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_heavy_soldier.tscn" id="6_heavy"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_helicopter.tscn" id="7_heli"]
+[ext_resource type="PackedScene" path="res://scenes/environment/destructible_crate.tscn" id="8_crate"]
+[ext_resource type="PackedScene" path="res://scenes/environment/explosive_barrel.tscn" id="9_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/environment/moving_platform.tscn" id="10_mplat"]
+[ext_resource type="PackedScene" path="res://scenes/environment/falling_rock.tscn" id="11_rock"]
+[ext_resource type="PackedScene" path="res://scenes/environment/destructible_bridge.tscn" id="12_bridge"]
+[ext_resource type="Script" path="res://scripts/environment/checkpoint.gd" id="13_cp"]
+[ext_resource type="Script" path="res://scripts/environment/level_exit.gd" id="14_exit"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="15_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="16_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="17_touch"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(3600, 110)
@@ -149,25 +156,15 @@ polygon = PackedVector2Array(-130, -13, 130, -13, 130, 13, -130, 13)
 color = Color(0.62, 0.43, 0.24, 1)
 polygon = PackedVector2Array(-130, -13, 130, -13, 130, -6, -130, -6)
 
-[node name="Platform2" type="StaticBody2D" parent="WorldGeometry"]
+[node name="Bridge1" parent="WorldGeometry" instance=ExtResource("12_bridge")]
 position = Vector2(1380, 420)
-collision_layer = 1
-collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Platform2"]
-shape = SubResource("RectangleShape2D_plat")
-one_way_collision = true
-
-[node name="Visual" type="Polygon2D" parent="WorldGeometry/Platform2"]
-color = Color(0.42, 0.28, 0.16, 1)
-polygon = PackedVector2Array(-130, -13, 130, -13, 130, 13, -130, 13)
-
-[node name="TopBevel" type="Polygon2D" parent="WorldGeometry/Platform2"]
-color = Color(0.62, 0.43, 0.24, 1)
-polygon = PackedVector2Array(-130, -13, 130, -13, 130, -6, -130, -6)
+[node name="MovingLift" parent="WorldGeometry" instance=ExtResource("10_mplat")]
+position = Vector2(1960, 440)
+travel_offset = Vector2(200, 0)
 
 [node name="Platform3" type="StaticBody2D" parent="WorldGeometry"]
-position = Vector2(2260, 460)
+position = Vector2(2520, 460)
 collision_layer = 1
 collision_mask = 0
 
@@ -185,20 +182,32 @@ polygon = PackedVector2Array(-130, -13, 130, -13, 130, -6, -130, -6)
 
 [node name="Props" type="Node2D" parent="."]
 
-[node name="Crate1" parent="Props" instance=ExtResource("6_crate")]
+[node name="Crate1" parent="Props" instance=ExtResource("8_crate")]
 position = Vector2(680, 457)
 
-[node name="Crate2" parent="Props" instance=ExtResource("6_crate")]
+[node name="Barrel1" parent="Props" instance=ExtResource("9_barrel")]
+position = Vector2(1060, 610)
+
+[node name="Rock1" parent="Props" instance=ExtResource("11_rock")]
+position = Vector2(1580, 110)
+
+[node name="Crate2" parent="Props" instance=ExtResource("8_crate")]
 position = Vector2(1740, 610)
 
-[node name="Crate3" parent="Props" instance=ExtResource("6_crate")]
+[node name="Barrel2" parent="Props" instance=ExtResource("9_barrel")]
+position = Vector2(2460, 610)
+
+[node name="Barrel3" parent="Props" instance=ExtResource("9_barrel")]
+position = Vector2(2960, 610)
+
+[node name="Crate3" parent="Props" instance=ExtResource("8_crate")]
 position = Vector2(2760, 610)
 
 [node name="Checkpoint1" type="Area2D" parent="Props"]
 position = Vector2(1880, 550)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("7_cp")
+script = ExtResource("13_cp")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Props/Checkpoint1"]
 shape = SubResource("RectangleShape2D_cp")
@@ -216,7 +225,7 @@ polygon = PackedVector2Array(-14, -10, 14, -10, 14, 10, -14, 10)
 position = Vector2(3360, 520)
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("8_exit")
+script = ExtResource("14_exit")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Props/LevelExit"]
 shape = SubResource("RectangleShape2D_exit")
@@ -236,11 +245,14 @@ position = Vector2(1180, 610)
 [node name="Soldier2" parent="Enemies" instance=ExtResource("4_soldier")]
 position = Vector2(1380, 407)
 
-[node name="Soldier3" parent="Enemies" instance=ExtResource("4_soldier")]
+[node name="Heavy1" parent="Enemies" instance=ExtResource("6_heavy")]
 position = Vector2(1680, 610)
 
 [node name="Turret2" parent="Enemies" instance=ExtResource("5_turret")]
-position = Vector2(2260, 447)
+position = Vector2(2520, 447)
+
+[node name="Heli1" parent="Enemies" instance=ExtResource("7_heli")]
+position = Vector2(2780, 200)
 
 [node name="Soldier4" parent="Enemies" instance=ExtResource("4_soldier")]
 position = Vector2(2620, 610)
@@ -251,9 +263,11 @@ position = Vector2(3040, 610)
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(180, 610)
 
-[node name="HUD" parent="." instance=ExtResource("9_hud")]
+[node name="HUD" parent="." instance=ExtResource("15_hud")]
 
-[node name="PauseMenu" parent="." instance=ExtResource("10_pause")]
+[node name="PauseMenu" parent="." instance=ExtResource("16_pause")]
+
+[node name="TouchControls" parent="." instance=ExtResource("17_touch")]
 
 [node name="ForegroundParallax" type="ParallaxBackground" parent="."]
 layer = 2

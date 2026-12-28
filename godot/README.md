@@ -1,49 +1,37 @@
-# Iron Vanguard — Godot 4 Run-and-Gun Game (Stages 1 & 2)
+# Iron Vanguard: Operation Raven — Godot 4 (Phases 1–8 Complete)
 
-Modular 2D side-scrolling military action shooting game built for **Godot Engine 4.3+** (GDScript).
+Modular 2.5D side-scrolling military run-and-gun action game built for **Godot Engine 4.3–4.8** (`gl_compatibility`, PC + Android).
 
-## Implemented Stages
+## Completed Upgrade Phases
 
-- **Stage 1 — Jungle (`scenes/levels/level_01_jungle.tscn`):** Parallax jungle canyon, platforms, destructible crates, Patrol Soldiers, Armored Turrets, checkpoint, and transition exit to Stage 2.
-- **Stage 2 — Military Base (`scenes/levels/level_02_military_base.tscn`):** Fortified outpost backdrop, full **4-weapon arsenal** + switching, **Grenades**, **Weapon Pickups**, **Armored Robots**, **Flying Helicopters**, Checkpoint, and the multi-phase **Iron Colossus** giant boss fight with a dynamic **Boss Health Bar**.
+- **Phase 1 — Player `RAVEN`:** Explicit 13-state machine, coyote time, jump buffering, sprint (`Shift`), recoil kickback, landing squash/stretch, footstep dust, brass shell casing ejection, magazine ammo + reload (`R`), mouse aim on PC / directional & touch aim on Android.
+- **Phase 2 — Jungle Depth & Lighting:** Multi-layer parallax, atmospheric fog band, mid canopy silhouettes, additive volumetric sunbeams, floating pollen particles, animated river shimmer, beveled platforms, foreground depth foliage.
+- **Phase 3 — Shooting & Combat Effects:** `FxPool` autoload (capped sparks, fireballs & smoke bursts), glowing `Line2D` bullet tracers, explosive grenades with splash damage to enemies & destructibles.
+- **Phase 4 — Intelligent Enemy AI:** `EnemySoldier` (Patrol → Burst → Cover → Reload → Hit React), `EnemyHeavySoldier` (armored, 3-round spread + parabolic enemy grenades), `EnemyRobot`, `EnemyHelicopter`, `EnemyTurret`.
+- **Phase 5 — Destructible Environment:** `ExplosiveBarrel` (chain-reaction blast), `DestructibleCrate`, `DestructibleBridge`, `FallingRock` hazard, `MovingPlatform`.
+- **Phase 6 — Encounters & Transitions:** Stage 1 Helicopter ambush, Stage 2 slow-motion **Iron Colossus** boss intro with destructible armor milestone explosion, `Transition` autoload for cinematic screen fades.
+- **Phase 7 — Modern Military HUD:** Health, Lives, Weapon + live Ammo/Reload, Grenades, Stage title, dynamic Mission Objective, Boss Health Bar, Score, and clickable Pause button.
+- **Phase 8 — PC & Android Controls:** Full PC (`A/D`, `Space`, `Mouse + LMB`, `R`, `Q`, `1–5`, `Shift`, `Esc`) and auto-enabled Android `TouchControls` overlay (virtual joystick + `FIRE`, `JUMP`, `GREN`, `RLD`, `SWAP`).
 
 ---
 
 ## Asset Placement Guide
 
-| Asset File | Exact Path | Used By |
+| Asset | Path | Used By |
 |---|---|---|
 | Player sprite | `res://assets/sprites/player_commando.png` | `scenes/player/player.tscn` |
-| Enemy soldier sprite | `res://assets/sprites/enemy_soldier.png` | `scenes/enemies/enemy_soldier.tscn` |
+| Enemy soldier sprite | `res://assets/sprites/enemy_soldier.png` | `enemy_soldier.tscn`, `enemy_heavy_soldier.tscn` |
 | Armored turret sprite | `res://assets/sprites/enemy_turret.png` | `scenes/enemies/enemy_turret.tscn` |
 | Armored robot sprite | `res://assets/sprites/enemy_robot.png` | `scenes/enemies/enemy_robot.tscn` |
 | Attack helicopter sprite | `res://assets/sprites/enemy_helicopter.png` | `scenes/enemies/enemy_helicopter.tscn` |
 | Boss mech sprite | `res://assets/sprites/boss_colossus.png` | `scenes/enemies/boss_colossus.tscn` |
-| Jungle parallax backdrop | `res://assets/backgrounds/jungle_parallax.png` | `scenes/levels/level_01_jungle.tscn` |
-| Military base backdrop | `res://assets/backgrounds/military_base_parallax.png` | `scenes/levels/level_02_military_base.tscn` |
+| Jungle parallax | `res://assets/backgrounds/jungle_parallax.png` | `scenes/levels/level_01_jungle.tscn` |
+| Military base parallax | `res://assets/backgrounds/military_base_parallax.png` | `scenes/levels/level_02_military_base.tscn` |
 | Main menu key art | `res://assets/backgrounds/main_menu_key_art.png` | `scenes/ui/main_menu.tscn` |
-| Weapon resources | `res://resources/weapons/*.tres` | `scenes/player/player.tscn` & pickups |
+| Weapon resources | `res://resources/weapons/*.tres` | `player.tscn` & pickups |
 | Optional SFX & music | `res://assets/audio/` | `scripts/autoload/audio_manager.gd` |
-
-Optional audio filenames automatically picked up from `assets/audio/`:
-- `sfx_machine_gun.ogg`, `sfx_enemy_shoot.ogg`, `sfx_hit.ogg`, `sfx_explosion.ogg`, `sfx_jump.ogg`, `sfx_hurt.ogg`, `sfx_victory.ogg`
-- `music_jungle.ogg`, `music_military_base.ogg`, `music_boss.ogg`
-
----
 
 ## Controls
 
-- **Move / Aim:** `A`/`D` or `Left`/`Right` · `W`/`Up` (Aim Up) · `S`/`Down` (Crouch / Aim Down in air)
-- **Jump:** `Space` or `G`
-- **Shoot:** `F` or `J`
-- **Switch Weapon:** `E` or `Tab` (`Machine Gun`, `Shotgun`, `Laser Gun`, `Rocket Launcher`)
-- **Throw Grenade:** `Q`
-- **Pause:** `Esc` or `P`
-
----
-
-## How to Open & Run
-
-1. Pull the latest changes from GitHub.
-2. Open **Godot 4.3+** and import `godot/project.godot`.
-3. Press **F5** (Play) and choose **Stage 1: Jungle** or **Stage 2: Military Base**.
+- **PC:** `A/D` Move · `Shift` Sprint · `Space`/`G` Jump · `Mouse` Aim · `LMB`/`F`/`J` Shoot · `R` Reload · `Q` Grenade · `1–5` or `E`/`Tab` Switch Weapon · `Esc`/`P` Pause
+- **Android:** Virtual joystick (left) + `FIRE`, `JUMP`, `GREN`, `RLD`, `SWAP` (right) + `PAUSE` button (top-right)
