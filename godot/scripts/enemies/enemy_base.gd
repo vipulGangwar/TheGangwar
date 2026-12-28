@@ -20,7 +20,7 @@ func _ready() -> void:
 	_player_ref = get_tree().get_first_node_in_group("player") as Node2D
 
 
-func _update_hurt_flash(delta: float, sprite: Sprite2D) -> void:
+func _update_hurt_flash(delta: float, sprite: CanvasItem) -> void:
 	if _hurt_timer > 0.0:
 		_hurt_timer = maxf(0.0, _hurt_timer - delta)
 		if sprite:

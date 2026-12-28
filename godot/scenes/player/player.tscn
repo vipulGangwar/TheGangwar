@@ -1,17 +1,21 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/bullet.tscn" id="2_bullet"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/grenade.tscn" id="3_grenade"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player_commando.png" id="4_tex"]
+[ext_resource type="SpriteFrames" path="res://resources/raven_sprite_frames.tres" id="4_frames"]
 [ext_resource type="Resource" path="res://resources/weapons/machine_gun.tres" id="5_mg"]
 [ext_resource type="Resource" path="res://resources/weapons/shotgun.tres" id="6_sg"]
 [ext_resource type="Resource" path="res://resources/weapons/sniper_rifle.tres" id="7_sr"]
 [ext_resource type="Resource" path="res://resources/weapons/rocket_launcher.tres" id="8_rl"]
 [ext_resource type="Resource" path="res://resources/weapons/laser_gun.tres" id="9_lg"]
+[ext_resource type="Texture2D" path="res://assets/fx/muzzle_flash.png" id="10_flash"]
+[ext_resource type="Texture2D" path="res://assets/fx/light_radial.png" id="11_light"]
+[ext_resource type="Texture2D" path="res://assets/fx/dust_puff.png" id="12_dust"]
+[ext_resource type="Texture2D" path="res://assets/fx/spark.png" id="13_spark"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p"]
-size = Vector2(44, 118)
+size = Vector2(44, 126)
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -26,57 +30,68 @@ weapon = ExtResource("5_mg")
 weapon_arsenal = Array[Resource("res://scripts/weapons/weapon_data.gd")]([ExtResource("5_mg"), ExtResource("6_sg"), ExtResource("7_sr"), ExtResource("8_rl"), ExtResource("9_lg")])
 
 [node name="ContactShadow" type="Polygon2D" parent="."]
-color = Color(0, 0, 0, 0.36)
-polygon = PackedVector2Array(-26, -3, -18, 4, 18, 4, 26, -3, 18, -8, -18, -8)
+color = Color(0, 0, 0, 0.38)
+polygon = PackedVector2Array(-28, -3, -20, 5, 20, 5, 28, -3, 20, -8, -20, -8)
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-position = Vector2(0, -68)
-texture = ExtResource("4_tex")
+[node name="Sprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -78)
+sprite_frames = ExtResource("4_frames")
+animation = &"idle"
+autoplay = "idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -59)
+position = Vector2(0, -63)
 shape = SubResource("RectangleShape2D_p")
 
 [node name="Muzzle" type="Marker2D" parent="."]
-position = Vector2(56, -80)
+position = Vector2(62, -92)
 
-[node name="Flash" type="Polygon2D" parent="Muzzle"]
+[node name="Flash" type="Sprite2D" parent="Muzzle"]
 visible = false
 material = SubResource("CanvasItemMaterial_add")
-color = Color(1, 0.88, 0.42, 0.95)
-polygon = PackedVector2Array(0, -5, 28, -15, 20, 0, 28, 15, 0, 5)
+position = Vector2(18, 0)
+scale = Vector2(0.55, 0.48)
+texture = ExtResource("10_flash")
+
+[node name="MuzzleLight" type="PointLight2D" parent="Muzzle"]
+visible = false
+color = Color(1, 0.78, 0.36, 1)
+energy = 1.65
+texture = ExtResource("11_light")
+texture_scale = 1.4
 
 [node name="FootstepDust" type="CPUParticles2D" parent="."]
 position = Vector2(0, -4)
 emitting = false
 amount = 6
-lifetime = 0.32
+lifetime = 0.36
 one_shot = true
 explosiveness = 0.9
+texture = ExtResource("12_dust")
 direction = Vector2(0, -1)
 spread = 65.0
-gravity = Vector2(0, 120)
-initial_velocity_min = 35.0
-initial_velocity_max = 85.0
-scale_amount_min = 2.5
-scale_amount_max = 5.0
-color = Color(0.76, 0.7, 0.56, 0.55)
+gravity = Vector2(0, 80)
+initial_velocity_min = 25.0
+initial_velocity_max = 70.0
+scale_amount_min = 0.25
+scale_amount_max = 0.48
 
 [node name="ShellCasings" type="CPUParticles2D" parent="."]
-position = Vector2(0, -78)
+position = Vector2(6, -88)
 emitting = false
 amount = 4
-lifetime = 0.55
+lifetime = 0.52
 one_shot = true
 explosiveness = 1.0
+texture = ExtResource("13_spark")
 direction = Vector2(-0.6, -1)
 spread = 22.0
 gravity = Vector2(0, 620)
 initial_velocity_min = 120.0
 initial_velocity_max = 190.0
-scale_amount_min = 2.0
-scale_amount_max = 3.5
-color = Color(0.95, 0.78, 0.28, 1)
+scale_amount_min = 0.16
+scale_amount_max = 0.28
+color = Color(1, 0.82, 0.3, 1)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(180, -140)

@@ -17,6 +17,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="15_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="16_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="17_touch"]
+[ext_resource type="Texture2D" path="res://assets/fx/light_radial.png" id="18_light"]
+[ext_resource type="Texture2D" path="res://assets/fx/dust_puff.png" id="19_mist"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(3600, 110)
@@ -93,6 +95,7 @@ position = Vector2(640, 260)
 amount = 18
 lifetime = 6.0
 preprocess = 2.0
+texture = ExtResource("19_mist")
 emission_shape = 3
 emission_rect_extents = Vector2(680, 260)
 direction = Vector2(-1, 0.25)
@@ -100,9 +103,33 @@ spread = 18.0
 gravity = Vector2(0, 6)
 initial_velocity_min = 12.0
 initial_velocity_max = 32.0
-scale_amount_min = 2.0
-scale_amount_max = 4.0
-color = Color(0.95, 0.96, 0.78, 0.42)
+scale_amount_min = 0.08
+scale_amount_max = 0.16
+color = Color(0.95, 0.96, 0.78, 0.36)
+
+[node name="WaterfallMist" type="CPUParticles2D" parent="Atmosphere"]
+position = Vector2(520, 410)
+amount = 16
+lifetime = 2.6
+preprocess = 1.5
+texture = ExtResource("19_mist")
+emission_shape = 3
+emission_rect_extents = Vector2(90, 28)
+direction = Vector2(0, -1)
+spread = 45.0
+gravity = Vector2(0, -16)
+initial_velocity_min = 12.0
+initial_velocity_max = 38.0
+scale_amount_min = 0.45
+scale_amount_max = 0.95
+color = Color(0.84, 0.94, 0.96, 0.26)
+
+[node name="SunLight" type="PointLight2D" parent="."]
+position = Vector2(540, 240)
+color = Color(1, 0.92, 0.68, 1)
+energy = 0.75
+texture = ExtResource("18_light")
+texture_scale = 3.8
 
 [node name="WorldGeometry" type="Node2D" parent="."]
 

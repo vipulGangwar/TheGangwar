@@ -63,10 +63,11 @@ var _stand_height: float = 118.0
 var _crouch_height: float = 76.0
 var _base_sprite_y: float = -68.0
 
-@onready var sprite: Sprite2D = $Sprite2D
+@onready var sprite: AnimatedSprite2D = $Sprite2D
 @onready var collider: CollisionShape2D = $CollisionShape2D
 @onready var muzzle: Marker2D = $Muzzle
-@onready var muzzle_flash: Polygon2D = $Muzzle/Flash
+@onready var muzzle_flash: Sprite2D = $Muzzle/Flash
+@onready var muzzle_light: PointLight2D = $Muzzle/MuzzleLight
 @onready var footstep_fx: CPUParticles2D = $FootstepDust
 @onready var casing_fx: CPUParticles2D = $ShellCasings
 
@@ -169,6 +170,8 @@ func _physics_process(delta: float) -> void:
 		muzzle.rotation = aim_dir.angle()
 	if muzzle_flash:
 		muzzle_flash.visible = _muzzle_timer > 0.0
+	if muzzle_light:
+		muzzle_light.visible = _muzzle_timer > 0.0
 
 	# Reload input
 	if Input.is_action_just_pressed("reload") and not _is_reloading:
@@ -277,6 +280,23 @@ func _set_state(new_state: AnimState) -> void:
 		return
 	current_state = new_state
 	state_changed.emit(AnimState.keys()[new_state])
+	if sprite != null:
+		var anim_name: StringName = &"idle"
+		match new_state:
+			AnimState.RUN, AnimState.SPRINT:
+				anim_name = &"run"
+			AnimState.JUMP, AnimState.FALL, AnimState.SHOOT_JUMP:
+				anim_name = &"jump"
+			AnimState.LAND, AnimState.CROUCH:
+				anim_name = &"land"
+			AnimState.SHOOT, AnimState.THROW_GRENADE:
+				anim_name = &"shoot"
+			AnimState.RELOAD:
+				anim_name = &"reload"
+			_:
+				anim_name = &"idle"
+		if sprite.sprite_frames and sprite.sprite_frames.has_animation(anim_name):
+			sprite.play(anim_name)
 
 
 func _apply_procedural_animation(delta: float) -> void:

@@ -1,6 +1,7 @@
 class_name EnemySoldier
 extends EnemyBase
-## Intelligent military soldier AI: Patrol -> Detect -> Burst Fire -> Reload -> Brief Cover Crouch -> Hit React.
+## Intelligent military soldier AI with real AnimatedSprite2D poses:
+## Patrol -> Burst Fire -> Cover Crouch -> Reload -> Hit React stagger.
 
 enum AIState { PATROL, BURST, RELOAD, COVER }
 
@@ -18,7 +19,7 @@ var _state_timer: float = 0.0
 var _shots_left: int = 3
 var _walk_phase: float = 0.0
 
-@onready var sprite: Sprite2D = $Sprite2D
+@onready var sprite: AnimatedSprite2D = $Sprite2D
 @onready var muzzle: Marker2D = $Muzzle
 
 
@@ -30,10 +31,17 @@ func _ready() -> void:
 
 func take_damage(amount: int = 1) -> void:
 	super.take_damage(amount)
-	if hp > 0 and ai_state == AIState.BURST:
-		# Briefly duck into cover when hit
-		ai_state = AIState.COVER
-		_state_timer = 0.55
+	if hp > 0:
+		_play_pose(&"hurt")
+		if ai_state == AIState.BURST:
+			ai_state = AIState.COVER
+			_state_timer = 0.55
+
+
+func _play_pose(anim_name: StringName) -> void:
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(anim_name):
+		if sprite.animation != anim_name:
+			sprite.play(anim_name)
 
 
 func _physics_process(delta: float) -> void:
@@ -59,15 +67,15 @@ func _physics_process(delta: float) -> void:
 			if player_in_range:
 				ai_state = AIState.BURST
 				_shots_left = burst_size
-				_state_timer = 0.4
+				_state_timer = 0.38
 
 		AIState.BURST:
 			velocity.x = 0.0
 			if not player_in_range:
 				ai_state = AIState.PATROL
 			elif _state_timer <= 0.0 and player != null:
-				var origin: Vector2 = muzzle.global_position if muzzle else global_position + Vector2(_patrol_dir * 42.0, -78.0)
-				var aim: Vector2 = ((player.global_position + Vector2(0.0, -64.0)) - origin).normalized()
+				var origin: Vector2 = muzzle.global_position if muzzle else global_position + Vector2(_patrol_dir * 46.0, -86.0)
+				var aim: Vector2 = ((player.global_position + Vector2(0.0, -68.0)) - origin).normalized()
 				aim.y = clampf(aim.y, -0.35, 0.35)
 				_fire_enemy_bullet(origin, aim.normalized(), 450.0, Color(1.0, 0.35, 0.28))
 				_shots_left -= 1
@@ -92,16 +100,29 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if sprite:
+		# Enemy soldier sheet faces left by default
 		sprite.flip_h = _patrol_dir > 0
-		if ai_state == AIState.COVER:
-			sprite.scale.y = 0.76
-			sprite.position.y = -48.0
-		elif absf(velocity.x) > 10.0:
+		if _hurt_timer > 0.0:
+			_play_pose(&"hurt")
+		elif ai_state == AIState.COVER:
+			_play_pose(&"aim")
+			sprite.scale.y = 0.78
+			sprite.position.y = -58.0
+		elif ai_state == AIState.RELOAD:
+			_play_pose(&"reload")
 			sprite.scale.y = 1.0
-			_walk_phase += delta * 10.0
-			sprite.position.y = -66.0 + absf(sin(_walk_phase)) * -4.0
+			sprite.position.y = -76.0
+		elif ai_state == AIState.BURST:
+			_play_pose(&"shoot" if _state_timer > 0.1 else &"aim")
+			sprite.scale.y = 1.0
+			sprite.position.y = -76.0
 		else:
+			_play_pose(&"patrol" if absf(velocity.x) > 10.0 else &"idle")
 			sprite.scale.y = 1.0
-			sprite.position.y = -66.0
+			if absf(velocity.x) > 10.0:
+				_walk_phase += delta * 10.0
+				sprite.position.y = -76.0 + absf(sin(_walk_phase)) * -4.0
+			else:
+				sprite.position.y = -76.0
 	if muzzle:
-		muzzle.position = Vector2(_patrol_dir * 42.0, -54.0 if ai_state == AIState.COVER else -78.0)
+		muzzle.position = Vector2(_patrol_dir * 46.0, -56.0 if ai_state == AIState.COVER else -86.0)
