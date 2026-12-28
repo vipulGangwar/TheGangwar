@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>THE GANGWAR — Comic Co-op Run &amp; Gun</title>
+  <meta name="description" content="Bold comic-style Contra-inspired 2-player run-and-gun shooter with local couch co-op and online room-code multiplayer." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffca28' stroke='%2314110f' stroke-width='6'/%3E%3Ctext x='32' y='46' font-family='Impact,Arial Black,sans-serif' font-size='38' text-anchor='middle' fill='%23e53935' stroke='%2314110f' stroke-width='2'%3EG%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-viewport comic game stage -->
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="The Gangwar game canvas"></canvas>
+
+      <!-- Comic HUD Overlay (visible during play) -->
+      <header id="hudOverlay" class="hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="hud-card p1-card" id="hudP1">
+            <div class="hud-card-top">
+              <span class="badge p1-badge">P1</span>
+              <span class="weapon-tag active-slot" id="p1Weapon">S</span>
+              <span class="weapon-tag reserve-slot" id="p1Reserve">R</span>
+              <span class="score-num" id="p1Score">00000</span>
+            </div>
+            <div class="hud-card-bottom">
+              <div class="hearts" id="p1Lives" aria-label="Player 1 lives"></div>
+              <div class="dash-bar"><div class="dash-fill" id="p1Dash"></div></div>
+            </div>
+          </div>
+
+          <div class="hud-card p2-card hidden" id="hudP2">
+            <div class="hud-card-top">
+              <span class="badge p2-badge">P2</span>
+              <span class="weapon-tag active-slot" id="p2Weapon">L</span>
+              <span class="weapon-tag reserve-slot" id="p2Reserve">R</span>
+              <span class="score-num" id="p2Score">00000</span>
+            </div>
+            <div class="hud-card-bottom">
+              <div class="hearts" id="p2Lives" aria-label="Player 2 lives"></div>
+              <div class="dash-bar"><div class="dash-fill" id="p2Dash"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="stage-pill" id="stageLabel">SECTOR 1: CANOPY RUN</div>
+          <div class="boss-bar-wrap hidden" id="bossBarWrap">
+            <div class="boss-name">IRON JUGGERNAUT</div>
+            <div class="boss-track">
+              <div class="boss-fill" id="bossFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="net-chip hidden" id="netChip">ONLINE</div>
+          <button id="touchToggleBtn" class="icon-btn" type="button" title="Toggle Touch Controls">PAD OFF</button>
+          <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio (M)">SFX ON</button>
+          <button id="pauseBtn" class="icon-btn" type="button" title="Pause (Esc/P)">PAUSE</button>
+        </div>
+      </header>
+
+      <!-- Mobile Touch Controls Overlay (auto-enabled on touch devices or via PAD button) -->
+      <div id="touchControls" class="touch-controls hidden" aria-label="Touch controls">
+        <div class="touch-pad-wrap">
+          <div id="touchJoystick" class="touch-joystick" role="application" aria-label="8-way movement and aim joystick">
+            <span class="joy-dir joy-up">▲</span>
+            <span class="joy-dir joy-down">▼</span>
+            <span class="joy-dir joy-left">◀</span>
+            <span class="joy-dir joy-right">▶</span>
+            <div id="touchStickKnob" class="touch-stick-knob"></div>
+          </div>
+        </div>
+
+        <div class="touch-actions">
+          <div class="touch-action-row">
+            <button id="touchSwapBtn" class="touch-btn touch-mini" type="button" aria-label="Swap weapon">SWAP</button>
+            <button id="touchOverloadBtn" class="touch-btn touch-over" type="button" aria-label="Overload">OVER</button>
+            <button id="touchDashBtn" class="touch-btn touch-dash" type="button" aria-label="Dash">DASH</button>
+          </div>
+          <div class="touch-action-row">
+            <button id="touchJumpBtn" class="touch-btn touch-jump" type="button" aria-label="Jump">JUMP</button>
+            <button id="touchShootBtn" class="touch-btn touch-shoot" type="button" aria-label="Fire">FIRE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Title / Mode Selection Overlay with Full-Bleed Key Art -->
+      <section id="titleScreen" class="overlay title-hero">
+        <div class="hero-content">
+          <div class="hero-header">
+            <div class="hero-kicker">OPERATION GANGWAR</div>
+            <h1 class="game-title hero-title">THE GANGWAR</h1>
+            <p class="game-subtitle hero-sub">Double Jump · Weapon Overload · 2P Local &amp; Online Co-op</p>
+          </div>
+
+          <div class="hero-footer">
+            <div class="mode-grid">
+              <button id="btnSolo" class="comic-btn btn-cream" type="button">
+                <span class="btn-main">1P SOLO</span>
+                <span class="btn-sub">One commando army</span>
+              </button>
+              <button id="btnLocalCoop" class="comic-btn btn-yellow" type="button">
+                <span class="btn-main">2P LOCAL CO-OP</span>
+                <span class="btn-sub">Shared keyboard</span>
+              </button>
+              <button id="btnOnlineCoop" class="comic-btn btn-red" type="button">
+                <span class="btn-main">2P ONLINE CO-OP</span>
+                <span class="btn-sub">Room code / link</span>
+              </button>
+            </div>
+
+            <div class="controls-strip hero-controls">
+              <div class="ctrl-box">
+                <strong class="ctrl-p1">P1:</strong>
+                <span><code>WASD</code> Move</span>
+                <span><code>F</code>/<code>Space</code> Fire</span>
+                <span><code>G</code>/<code>C</code> Jump ×2</span>
+                <span><code>Shift</code> Dash</span>
+                <span><code>Q</code> Swap</span>
+                <span><code>E</code> Overload</span>
+              </div>
+              <div class="ctrl-box">
+                <strong class="ctrl-p2">P2:</strong>
+                <span><code>Arrows</code> Move</span>
+                <span><code>K</code>/<code>Enter</code> Fire</span>
+                <span><code>J</code> Jump ×2</span>
+                <span><code>L</code> Dash</span>
+                <span><code>U</code> Swap</span>
+                <span><code>O</code> Overload</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Online Lobby Overlay -->
+      <section id="onlineLobby" class="overlay hidden">
+        <div class="comic-panel lobby-panel">
+          <div class="lobby-header">
+            <h2 class="panel-title">ONLINE SQUAD ROOM</h2>
+            <button id="btnLobbyBack" class="mini-btn" type="button">BACK</button>
+          </div>
+
+          <div id="lobbyChoice" class="lobby-split">
+            <div class="lobby-card">
+              <h3>HOST A MISSION</h3>
+              <p>Create a 4-letter squad code and share it with your teammate.</p>
+              <button id="btnCreateRoom" class="comic-btn btn-yellow" type="button">
+                <span class="btn-main">CREATE ROOM</span>
+              </button>
+            </div>
+            <div class="lobby-card">
+              <h3>JOIN A SQUAD</h3>
+              <p>Enter the host's room code to drop in as Player 2.</p>
+              <div class="join-row">
+                <input id="roomCodeInput" class="comic-input" type="text" maxlength="6" placeholder="CODE" autocomplete="off" />
+                <button id="btnJoinRoom" class="comic-btn btn-red" type="button">
+                  <span class="btn-main">JOIN</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="lobbyActive" class="lobby-active hidden">
+            <div class="code-banner">
+              <span class="code-label">ROOM CODE</span>
+              <span class="code-value" id="activeRoomCode">----</span>
+              <button id="btnCopyLink" class="mini-btn" type="button">COPY LINK</button>
+            </div>
+
+            <div class="roster-row">
+              <div class="roster-slot p1-slot" id="slotP1">
+                <span class="badge p1-badge">P1</span>
+                <span id="slotP1Text">HOST — READY</span>
+              </div>
+              <div class="roster-slot p2-slot" id="slotP2">
+                <span class="badge p2-badge">P2</span>
+                <span id="slotP2Text">WAITING FOR PLAYER...</span>
+              </div>
+            </div>
+
+            <div class="lobby-actions">
+              <button id="btnStartOnline" class="comic-btn btn-yellow" type="button" disabled>
+                <span class="btn-main">DROP IN!</span>
+              </button>
+              <button id="btnLeaveRoom" class="mini-btn" type="button">LEAVE ROOM</button>
+            </div>
+          </div>
+
+          <p id="lobbyStatus" class="status-line"></p>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pauseScreen" class="overlay hidden">
+        <div class="comic-panel compact-panel">
+          <h2 class="panel-title">PAUSED</h2>
+          <div class="stack-btns">
+            <button id="btnResume" class="comic-btn btn-yellow" type="button"><span class="btn-main">RESUME</span></button>
+            <button id="btnRestartPause" class="comic-btn btn-cream" type="button"><span class="btn-main">RESTART</span></button>
+            <button id="btnMenuPause" class="comic-btn btn-red" type="button"><span class="btn-main">MAIN MENU</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over / Victory Overlay -->
+      <section id="endScreen" class="overlay hidden">
+        <div class="comic-panel compact-panel">
+          <div class="corner-stamp" id="endStamp">DEBRIEF</div>
+          <h2 class="panel-title" id="endTitle">MISSION COMPLETE!</h2>
+          <p class="end-summary" id="endSummary">Sector cleared with explosive style.</p>
+          <div class="end-scores">
+            <div class="end-score-box p1-card">
+              <span class="badge p1-badge">P1</span>
+              <strong id="endP1Score">00000</strong>
+            </div>
+            <div class="end-score-box p2-card hidden" id="endP2Box">
+              <span class="badge p2-badge">P2</span>
+              <strong id="endP2Score">00000</strong>
+            </div>
+          </div>
+          <div class="stack-btns">
+            <button id="btnPlayAgain" class="comic-btn btn-yellow" type="button"><span class="btn-main">PLAY AGAIN</span></button>
+            <button id="btnEndMenu" class="comic-btn btn-cream" type="button"><span class="btn-main">MAIN MENU</span></button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

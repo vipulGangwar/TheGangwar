@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_turret.gd" id="1_turret"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/bullet.tscn" id="2_bullet"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemy_turret.png" id="3_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t"]
+size = Vector2(138, 102)
+
+[node name="EnemyTurret" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_turret")
+bullet_scene = ExtResource("2_bullet")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -58)
+texture = ExtResource("3_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -51)
+shape = SubResource("RectangleShape2D_t")
+
+[node name="Muzzle" type="Marker2D" parent="."]
+position = Vector2(-72, -68)

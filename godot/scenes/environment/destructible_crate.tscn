@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/environment/destructible_crate.gd" id="1_crate"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_c"]
+size = Vector2(56, 56)
+
+[node name="DestructibleCrate" type="StaticBody2D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("1_crate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_c")
+
+[node name="Visual" type="Polygon2D" parent="."]
+position = Vector2(0, -28)
+color = Color(0.68, 0.45, 0.22, 1)
+polygon = PackedVector2Array(-28, -28, 28, -28, 28, 28, -28, 28)
+
+[node name="Stripe" type="Polygon2D" parent="."]
+position = Vector2(0, -28)
+color = Color(0.24, 0.17, 0.1, 1)
+polygon = PackedVector2Array(-28, -4, 28, -4, 28, 4, -28, 4)
