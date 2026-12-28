@@ -5,6 +5,7 @@ signal health_changed(current: int, maximum: int)
 signal lives_changed(lives: int)
 signal score_changed(score: int)
 signal weapon_changed(weapon_name: String)
+signal ammo_changed(current: int, mag_size: int, reloading: bool)
 signal grenades_changed(count: int)
 signal stage_changed(stage_title: String)
 signal boss_visibility_changed(active: bool, boss_title: String)
@@ -62,6 +63,10 @@ func add_score(points: int) -> void:
 func set_weapon(weapon_name: String) -> void:
 	active_weapon = weapon_name
 	weapon_changed.emit(active_weapon)
+
+
+func set_ammo(current: int, mag_size: int, reloading: bool) -> void:
+	ammo_changed.emit(current, mag_size, reloading)
 
 
 func use_grenade() -> bool:

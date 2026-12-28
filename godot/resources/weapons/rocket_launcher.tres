@@ -5,9 +5,13 @@
 [resource]
 script = ExtResource("1_wd")
 display_name = "Rocket Launcher"
-fire_interval = 0.48
+fire_interval = 0.58
 bullet_speed = 760.0
 damage = 5
 pellets = 1
 spread_radians = 0.0
 bullet_color = Color(1, 0.3, 0.2, 1)
+mag_size = 4
+reload_time = 1.8
+recoil_strength = 14.0
+eject_casing = false

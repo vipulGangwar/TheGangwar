@@ -17,6 +17,10 @@ extends CanvasLayer
 @onready var menu_button: Button = $EndPanel/VBox/MenuButton
 
 
+var _weapon_title: String = "ASSAULT RIFLE [1/5]"
+var _ammo_text: String = "30/30"
+
+
 func _ready() -> void:
 	end_panel.visible = false
 	boss_box.visible = false
@@ -24,6 +28,7 @@ func _ready() -> void:
 	GameState.lives_changed.connect(_on_lives_changed)
 	GameState.score_changed.connect(_on_score_changed)
 	GameState.weapon_changed.connect(_on_weapon_changed)
+	GameState.ammo_changed.connect(_on_ammo_changed)
 	GameState.grenades_changed.connect(_on_grenades_changed)
 	GameState.stage_changed.connect(_on_stage_changed)
 	GameState.boss_visibility_changed.connect(_on_boss_visibility_changed)
@@ -55,7 +60,17 @@ func _on_score_changed(score: int) -> void:
 
 
 func _on_weapon_changed(weapon_name: String) -> void:
-	weapon_label.text = "WEAPON: %s" % weapon_name.to_upper()
+	_weapon_title = weapon_name.to_upper()
+	_refresh_weapon_label()
+
+
+func _on_ammo_changed(current: int, mag_size: int, reloading: bool) -> void:
+	_ammo_text = "RELOADING..." if reloading else "%d/%d" % [current, mag_size]
+	_refresh_weapon_label()
+
+
+func _refresh_weapon_label() -> void:
+	weapon_label.text = "%s  •  AMMO: %s" % [_weapon_title, _ammo_text]
 
 
 func _on_grenades_changed(count: int) -> void:

@@ -4,10 +4,14 @@
 
 [resource]
 script = ExtResource("1_wd")
-display_name = "Machine Gun"
-fire_interval = 0.12
-bullet_speed = 980.0
+display_name = "Assault Rifle"
+fire_interval = 0.11
+bullet_speed = 1040.0
 damage = 1
 pellets = 1
-spread_radians = 0.0
+spread_radians = 0.02
 bullet_color = Color(1, 0.85, 0.25, 1)
+mag_size = 30
+reload_time = 1.1
+recoil_strength = 5.0
+eject_casing = true

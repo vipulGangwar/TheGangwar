@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/level_01_jungle.gd" id="1_lvl"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/jungle_parallax.png" id="2_bg"]
@@ -26,18 +26,76 @@ size = Vector2(80, 180)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
 size = Vector2(30, 720)
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
 [node name="Level01Jungle" type="Node2D"]
 script = ExtResource("1_lvl")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.95, 0.98, 0.92, 1)
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 
 [node name="FarLayer" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.18, 0.0)
+motion_scale = Vector2(0.14, 0.0)
 motion_mirroring = Vector2(1280, 0)
 
 [node name="Backdrop" type="Sprite2D" parent="ParallaxBackground/FarLayer"]
 position = Vector2(640, 360)
 texture = ExtResource("2_bg")
+
+[node name="MistLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.26, 0.0)
+motion_mirroring = Vector2(1280, 0)
+
+[node name="FogBand" type="Polygon2D" parent="ParallaxBackground/MistLayer"]
+color = Color(0.76, 0.88, 0.8, 0.14)
+polygon = PackedVector2Array(0, 410, 320, 385, 640, 420, 960, 390, 1280, 410, 1280, 620, 0, 620)
+
+[node name="MidCanopyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.36, 0.0)
+motion_mirroring = Vector2(1280, 0)
+
+[node name="CanopyRidge" type="Polygon2D" parent="ParallaxBackground/MidCanopyLayer"]
+color = Color(0.11, 0.22, 0.14, 0.62)
+polygon = PackedVector2Array(0, 565, 160, 505, 340, 535, 520, 480, 740, 540, 940, 495, 1120, 525, 1280, 565, 1280, 640, 0, 640)
+
+[node name="Atmosphere" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Sunbeams" type="Node2D" parent="Atmosphere"]
+
+[node name="Beam1" type="Polygon2D" parent="Atmosphere/Sunbeams"]
+material = SubResource("CanvasItemMaterial_add")
+color = Color(1, 0.94, 0.72, 0.1)
+polygon = PackedVector2Array(420, 0, 540, 0, 260, 680, 90, 680)
+
+[node name="Beam2" type="Polygon2D" parent="Atmosphere/Sunbeams"]
+material = SubResource("CanvasItemMaterial_add")
+color = Color(1, 0.94, 0.72, 0.09)
+polygon = PackedVector2Array(760, 0, 890, 0, 610, 680, 440, 680)
+
+[node name="Beam3" type="Polygon2D" parent="Atmosphere/Sunbeams"]
+material = SubResource("CanvasItemMaterial_add")
+color = Color(1, 0.94, 0.72, 0.08)
+polygon = PackedVector2Array(1080, 0, 1210, 0, 940, 680, 770, 680)
+
+[node name="JunglePollen" type="CPUParticles2D" parent="Atmosphere"]
+position = Vector2(640, 260)
+amount = 18
+lifetime = 6.0
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(680, 260)
+direction = Vector2(-1, 0.25)
+spread = 18.0
+gravity = Vector2(0, 6)
+initial_velocity_min = 12.0
+initial_velocity_max = 32.0
+scale_amount_min = 2.0
+scale_amount_max = 4.0
+color = Color(0.95, 0.96, 0.78, 0.42)
 
 [node name="WorldGeometry" type="Node2D" parent="."]
 
@@ -50,12 +108,21 @@ collision_mask = 0
 shape = SubResource("RectangleShape2D_ground")
 
 [node name="Soil" type="Polygon2D" parent="WorldGeometry/Ground"]
-color = Color(0.24, 0.16, 0.11, 1)
+color = Color(0.2, 0.14, 0.09, 1)
 polygon = PackedVector2Array(-1800, -55, 1800, -55, 1800, 55, -1800, 55)
 
 [node name="GrassTop" type="Polygon2D" parent="WorldGeometry/Ground"]
-color = Color(0.32, 0.56, 0.2, 1)
+color = Color(0.26, 0.48, 0.18, 1)
 polygon = PackedVector2Array(-1800, -55, 1800, -55, 1800, -34, -1800, -34)
+
+[node name="GrassRim" type="Polygon2D" parent="WorldGeometry/Ground"]
+color = Color(0.45, 0.72, 0.3, 1)
+polygon = PackedVector2Array(-1800, -55, 1800, -55, 1800, -49, -1800, -49)
+
+[node name="RiverHighlight" type="Polygon2D" parent="WorldGeometry"]
+position = Vector2(1800, 692)
+color = Color(0.32, 0.74, 0.78, 0.34)
+polygon = PackedVector2Array(-1800, -14, 1800, -14, 1800, 28, -1800, 28)
 
 [node name="LeftBoundary" type="StaticBody2D" parent="WorldGeometry"]
 position = Vector2(-15, 360)
@@ -75,8 +142,12 @@ shape = SubResource("RectangleShape2D_plat")
 one_way_collision = true
 
 [node name="Visual" type="Polygon2D" parent="WorldGeometry/Platform1"]
-color = Color(0.45, 0.31, 0.18, 1)
+color = Color(0.42, 0.28, 0.16, 1)
 polygon = PackedVector2Array(-130, -13, 130, -13, 130, 13, -130, 13)
+
+[node name="TopBevel" type="Polygon2D" parent="WorldGeometry/Platform1"]
+color = Color(0.62, 0.43, 0.24, 1)
+polygon = PackedVector2Array(-130, -13, 130, -13, 130, -6, -130, -6)
 
 [node name="Platform2" type="StaticBody2D" parent="WorldGeometry"]
 position = Vector2(1380, 420)
@@ -88,8 +159,12 @@ shape = SubResource("RectangleShape2D_plat")
 one_way_collision = true
 
 [node name="Visual" type="Polygon2D" parent="WorldGeometry/Platform2"]
-color = Color(0.45, 0.31, 0.18, 1)
+color = Color(0.42, 0.28, 0.16, 1)
 polygon = PackedVector2Array(-130, -13, 130, -13, 130, 13, -130, 13)
+
+[node name="TopBevel" type="Polygon2D" parent="WorldGeometry/Platform2"]
+color = Color(0.62, 0.43, 0.24, 1)
+polygon = PackedVector2Array(-130, -13, 130, -13, 130, -6, -130, -6)
 
 [node name="Platform3" type="StaticBody2D" parent="WorldGeometry"]
 position = Vector2(2260, 460)
@@ -101,8 +176,12 @@ shape = SubResource("RectangleShape2D_plat")
 one_way_collision = true
 
 [node name="Visual" type="Polygon2D" parent="WorldGeometry/Platform3"]
-color = Color(0.34, 0.41, 0.45, 1)
+color = Color(0.3, 0.37, 0.41, 1)
 polygon = PackedVector2Array(-130, -13, 130, -13, 130, 13, -130, 13)
+
+[node name="TopBevel" type="Polygon2D" parent="WorldGeometry/Platform3"]
+color = Color(0.5, 0.58, 0.62, 1)
+polygon = PackedVector2Array(-130, -13, 130, -13, 130, -6, -130, -6)
 
 [node name="Props" type="Node2D" parent="."]
 
@@ -175,3 +254,18 @@ position = Vector2(180, 610)
 [node name="HUD" parent="." instance=ExtResource("9_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("10_pause")]
+
+[node name="ForegroundParallax" type="ParallaxBackground" parent="."]
+layer = 2
+
+[node name="ForegroundFoliage" type="ParallaxLayer" parent="ForegroundParallax"]
+motion_scale = Vector2(1.2, 0.0)
+motion_mirroring = Vector2(1280, 0)
+
+[node name="LeftLeaf" type="Polygon2D" parent="ForegroundParallax/ForegroundFoliage"]
+color = Color(0.06, 0.12, 0.07, 0.55)
+polygon = PackedVector2Array(0, 720, 0, 560, 65, 620, 120, 720)
+
+[node name="RightLeaf" type="Polygon2D" parent="ForegroundParallax/ForegroundFoliage"]
+color = Color(0.06, 0.12, 0.07, 0.55)
+polygon = PackedVector2Array(1140, 720, 1205, 610, 1280, 550, 1280, 720)

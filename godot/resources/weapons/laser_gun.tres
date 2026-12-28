@@ -4,10 +4,14 @@
 
 [resource]
 script = ExtResource("1_wd")
-display_name = "Laser Gun"
-fire_interval = 0.22
-bullet_speed = 1320.0
+display_name = "Laser Weapon"
+fire_interval = 0.2
+bullet_speed = 1380.0
 damage = 2
 pellets = 1
 spread_radians = 0.0
 bullet_color = Color(0.22, 0.9, 1, 1)
+mag_size = 20
+reload_time = 1.25
+recoil_strength = 3.0
+eject_casing = false
