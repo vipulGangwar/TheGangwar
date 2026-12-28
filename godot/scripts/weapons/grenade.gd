@@ -4,7 +4,7 @@ extends Area2D
 
 @export var blast_radius: float = 128.0
 @export var damage: int = 6
-@export var gravity: float = 1280.0
+@export var gravity_force: float = 1280.0
 @export var fuse_time: float = 1.8
 
 var velocity: Vector2 = Vector2.ZERO
@@ -23,7 +23,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _exploded:
 		return
-	velocity.y += gravity * delta
+	velocity.y += gravity_force * delta
 	global_position += velocity * delta
 	rotation += delta * 10.0
 	_elapsed += delta
