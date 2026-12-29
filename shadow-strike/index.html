@@ -25,11 +25,18 @@
           <span id="ammoText" class="ammo">30 / 30</span>
           <span id="grenadeText" class="gren">GREN 5</span>
         </div>
+        <div id="weaponStrip" class="weapon-strip" aria-label="Weapon quick select">
+          <button class="w-chip active" data-w="0" type="button">1 AR</button>
+          <button class="w-chip" data-w="1" type="button">2 SG</button>
+          <button class="w-chip" data-w="2" type="button">3 SR</button>
+          <button class="w-chip" data-w="3" type="button">4 RL</button>
+          <button class="w-chip" data-w="4" type="button">5 LZ</button>
+        </div>
       </div>
     </div>
 
     <div class="hud-group hud-center">
-      <div id="objectiveText" class="objective">INFILTRATE JUNGLE OUTPOST</div>
+      <div id="objectiveText" class="objective">INFILTRATE JUNGLE ENTRANCE</div>
       <div id="bossBarWrap" class="boss-wrap hidden">
         <div class="boss-title">IRON COLOSSUS</div>
         <div class="boss-track"><div id="bossFill" class="boss-fill"></div></div>
@@ -39,10 +46,12 @@
     <div class="hud-group hud-right">
       <div id="scoreText" class="score">000000</div>
       <select id="qualitySelect" class="ctrl-btn" aria-label="Graphics quality">
-        <option value="high">HIGH</option>
+        <option value="ultra">ULTRA</option>
+        <option value="high" selected>HIGH</option>
         <option value="medium">MED</option>
         <option value="low">LOW</option>
       </select>
+      <button id="btnFullscreen" class="ctrl-btn" type="button" title="Toggle Fullscreen">FS</button>
       <button id="btnPad" class="ctrl-btn" type="button">PAD</button>
       <button id="btnMute" class="ctrl-btn" type="button">SFX</button>
       <button id="btnPause" class="ctrl-btn" type="button">PAUSE</button>
@@ -72,8 +81,12 @@
     <div class="title-card">
       <div class="kicker">THREE.JS • TYPESCRIPT • RAPIER 3D</div>
       <h1>OPERATION SHADOW STRIKE</h1>
-      <p class="subtitle">Cinematic 2.5D Military Run-and-Gun Shooter</p>
-      <button id="btnPlay" class="primary-btn" type="button">DEPLOY MISSION</button>
+      <p class="subtitle">Stage 1: Jungle Invasion — Cinematic 2.5D Tactical Shooter</p>
+      <div class="title-btns">
+        <button id="btnPlay" class="primary-btn" type="button">DEPLOY MISSION</button>
+        <button id="btnBriefing" class="secondary-btn" type="button">BRIEFING</button>
+        <button id="btnSettings" class="secondary-btn" type="button">SETTINGS</button>
+      </div>
       <div class="controls-bar">
         <span><b>A/D</b> Move</span>
         <span><b>Shift</b> Sprint</span>
@@ -83,6 +96,52 @@
         <span><b>R</b> Reload</span>
         <span><b>Q</b> Grenade</span>
         <span><b>Esc</b> Pause</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission Briefing Modal -->
+  <section id="briefingOverlay" class="overlay hidden">
+    <div class="modal-card modal-wide">
+      <h2>MISSION BRIEFING</h2>
+      <p class="brief-text">
+        <b>OPERATION:</b> Shadow Strike — Sector 01: Jungle Invasion<br /><br />
+        Infiltrate the fortified valley, clear enemy patrols and heavy grenadiers, breach the concrete bunkers, detonate explosive fuel barrels, neutralize the armored combat robot and attack helicopter, and destroy the <b>IRON COLOSSUS</b> war mech guarding the volcanic outpost.
+      </p>
+      <ul class="brief-list">
+        <li>Use <b>explosive red barrels</b> to wipe out grouped enemies.</li>
+        <li>Destroy <b>supply crates</b> to refill grenades &amp; your active magazine.</li>
+        <li>Switch weapons (<b>1–5</b> or tap chips) to match range &amp; armor.</li>
+      </ul>
+      <div class="btn-stack">
+        <button id="btnBriefClose" class="primary-btn" type="button">UNDERSTOOD</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings Modal -->
+  <section id="settingsOverlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2>SETTINGS</h2>
+      <div class="setting-row">
+        <span>GRAPHICS</span>
+        <select id="settingsQuality" class="ctrl-btn">
+          <option value="ultra">ULTRA</option>
+          <option value="high" selected>HIGH</option>
+          <option value="medium">MEDIUM</option>
+          <option value="low">LOW</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>AUDIO SFX</span>
+        <button id="btnSettingsMute" class="ctrl-btn" type="button">ON</button>
+      </div>
+      <div class="setting-row">
+        <span>FULLSCREEN</span>
+        <button id="btnSettingsFs" class="ctrl-btn" type="button">TOGGLE</button>
+      </div>
+      <div class="btn-stack" style="margin-top: 16px;">
+        <button id="btnSettingsClose" class="primary-btn" type="button">DONE</button>
       </div>
     </div>
   </section>

@@ -270,7 +270,14 @@ export class ShadowStrikeGame {
 
   public setQuality(q: QualityPreset): void {
     this.quality = q;
-    const pr = q === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : q === 'medium' ? 1.25 : 1.0;
+    const pr =
+      q === 'ultra'
+        ? Math.min(window.devicePixelRatio || 1, 2)
+        : q === 'high'
+        ? Math.min(window.devicePixelRatio || 1, 1.75)
+        : q === 'medium'
+        ? 1.25
+        : 1.0;
     this.renderer.setPixelRatio(pr);
     this.renderer.shadowMap.enabled = q !== 'low';
     this.worldHandles?.applyQuality(q);
@@ -464,6 +471,21 @@ export class ShadowStrikeGame {
     }
     if (this.playerGrounded && !wasGrounded) this.landTimer = 0.14;
 
+    // Dynamic Stage 1 mission progression
+    if (!this.bossActive) {
+      const px = this.playerPos.x;
+      let nextObj = 'INFILTRATE JUNGLE ENTRANCE';
+      if (px >= 64) nextObj = 'ADVANCE TO BOSS ARENA';
+      else if (px >= 50) nextObj = 'ELIMINATE ATTACK HELICOPTER';
+      else if (px >= 34) nextObj = 'NEUTRALIZE COMBAT ROBOT';
+      else if (px >= 24) nextObj = 'BREACH FIRST BUNKER & HEAVY';
+      else if (px >= 12) nextObj = 'CLEAR ENEMY PATROL';
+      if (nextObj !== this.objective) {
+        this.objective = nextObj;
+        this.emitHud();
+      }
+    }
+
     // Checkpoint trigger
     if (!this.checkpointReached && this.playerPos.x >= CHECKPOINT_X) {
       this.checkpointReached = true;
@@ -652,6 +674,13 @@ export class ShadowStrikeGame {
           this.emitHud();
         }
         if (this.bossActive) {
+          if (e.hp <= e.maxHp * 0.7 && !e.hurtTimer && e.shotsLeft !== 99) {
+            e.shotsLeft = 99;
+            this.score += 750;
+            this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(-0.6, 4.2, 0.5)), 1.45);
+            this.audio.explosion(true);
+            this.shake = 0.7;
+          }
           if (e.hp <= e.maxHp * 0.5 && !e.phase2) {
             e.phase2 = true;
             this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 1.8);
@@ -839,8 +868,11 @@ export class ShadowStrikeGame {
       } else {
         this.score += 150;
         this.grenades = Math.min(9, this.grenades + 1);
+        const wId = WEAPON_ORDER[this.activeWeaponIdx];
+        this.ammoMap[wId] = WEAPONS[wId].magSize;
+        this.reloading = false;
         this.fx.spawnExplosion(prop.pos, 0.65);
-        this.audio.explosion(false);
+        this.audio.checkpoint();
       }
       this.emitHud();
     }

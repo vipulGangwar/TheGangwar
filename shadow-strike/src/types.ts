@@ -4,7 +4,7 @@ export type EnemyType = 'soldier' | 'heavy' | 'robot' | 'helicopter' | 'boss';
 
 export type GamePhase = 'menu' | 'playing' | 'paused' | 'victory' | 'gameover';
 
-export type QualityPreset = 'high' | 'medium' | 'low';
+export type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
 
 export type RavenAnimState =
   | 'idle'

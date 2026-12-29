@@ -23,6 +23,12 @@ const bossFill = $('bossFill');
 const endTitle = $('endTitle');
 const endScore = $('endScore');
 
+const weaponChips = Array.from(document.querySelectorAll<HTMLButtonElement>('.w-chip'));
+const briefingOverlay = $('briefingOverlay');
+const settingsOverlay = $('settingsOverlay');
+const qualitySelect = $('qualitySelect') as HTMLSelectElement;
+const settingsQuality = $('settingsQuality') as HTMLSelectElement;
+
 const isTouch =
   window.matchMedia?.('(pointer: coarse)').matches ||
   'ontouchstart' in window ||
@@ -47,6 +53,10 @@ const game = new ShadowStrikeGame(canvasHost, {
     grenadeText.textContent = `GREN ${d.grenades}`;
     objectiveText.textContent = d.objective;
 
+    weaponChips.forEach((chip, i) => {
+      chip.classList.toggle('active', i === d.weaponIndex);
+    });
+
     bossBarWrap.classList.toggle('hidden', !d.bossActive);
     if (d.bossActive) {
       bossFill.style.width = `${Math.max(0, (d.bossHp / d.bossMaxHp) * 100)}%`;
@@ -62,7 +72,27 @@ const game = new ShadowStrikeGame(canvasHost, {
   },
 });
 
+const toggleFullscreen = (): void => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+};
+
+const syncQuality = (val: QualityPreset): void => {
+  qualitySelect.value = val;
+  settingsQuality.value = val;
+  game.setQuality(val);
+};
+
 $('btnPlay').addEventListener('click', () => game.startGame());
+$('btnBriefing').addEventListener('click', () => briefingOverlay.classList.remove('hidden'));
+$('btnBriefClose').addEventListener('click', () => briefingOverlay.classList.add('hidden'));
+$('btnSettings').addEventListener('click', () => settingsOverlay.classList.remove('hidden'));
+$('btnSettingsClose').addEventListener('click', () => settingsOverlay.classList.add('hidden'));
+$('btnSettingsFs').addEventListener('click', toggleFullscreen);
+$('btnFullscreen').addEventListener('click', toggleFullscreen);
 $('btnResume').addEventListener('click', () => game.togglePause());
 $('btnRestart').addEventListener('click', () => game.startGame());
 $('btnMenu').addEventListener('click', () => game.returnToMenu());
@@ -70,10 +100,13 @@ $('btnPlayAgain').addEventListener('click', () => game.startGame());
 $('btnEndMenu').addEventListener('click', () => game.returnToMenu());
 $('btnPause').addEventListener('click', () => game.togglePause());
 
-$('btnMute').addEventListener('click', () => {
+const handleMuteToggle = (): void => {
   const muted = game.toggleMute();
   $('btnMute').textContent = muted ? 'MUTE' : 'SFX';
-});
+  $('btnSettingsMute').textContent = muted ? 'OFF' : 'ON';
+};
+$('btnMute').addEventListener('click', handleMuteToggle);
+$('btnSettingsMute').addEventListener('click', handleMuteToggle);
 
 $('btnPad').addEventListener('click', () => {
   padVisible = !padVisible;
@@ -81,9 +114,18 @@ $('btnPad').addEventListener('click', () => {
   touchControls.classList.toggle('hidden', !padVisible);
 });
 
-$('qualitySelect').addEventListener('change', (e) => {
-  const val = (e.target as HTMLSelectElement).value as QualityPreset;
-  game.setQuality(val);
+qualitySelect.addEventListener('change', (e) => {
+  syncQuality((e.target as HTMLSelectElement).value as QualityPreset);
+});
+settingsQuality.addEventListener('change', (e) => {
+  syncQuality((e.target as HTMLSelectElement).value as QualityPreset);
+});
+
+weaponChips.forEach((chip) => {
+  chip.addEventListener('click', () => {
+    const idx = Number(chip.dataset.w ?? 0);
+    game.selectWeapon(idx);
+  });
 });
 
 // Multi-touch Android virtual joystick & buttons
