@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OPERATION SHADOW STRIKE — 2.5D Tactical Shooter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23121614' stroke='%23f5b935' stroke-width='5'/%3E%3Ctext x='32' y='45' font-family='Arial Black,sans-serif' font-size='34' text-anchor='middle' fill='%23f5b935'%3ES%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <div id="canvasHost" class="canvas-host"></div>
+
+  <!-- Tactical Military HUD -->
+  <header id="hud" class="hud hidden">
+    <div class="hud-group hud-left">
+      <div class="hud-panel">
+        <div class="row-top">
+          <span class="tag">RAVEN</span>
+          <span id="livesText" class="lives">LIVES 3</span>
+          <span id="hpText" class="hp-num">100/100</span>
+        </div>
+        <div class="hp-track"><div id="hpFill" class="hp-fill"></div></div>
+        <div class="row-bot">
+          <span id="weaponText" class="weapon">[1] M4 ASSAULT RIFLE</span>
+          <span id="ammoText" class="ammo">30 / 30</span>
+          <span id="grenadeText" class="gren">GREN 5</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-group hud-center">
+      <div id="objectiveText" class="objective">INFILTRATE JUNGLE OUTPOST</div>
+      <div id="bossBarWrap" class="boss-wrap hidden">
+        <div class="boss-title">IRON COLOSSUS</div>
+        <div class="boss-track"><div id="bossFill" class="boss-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="hud-group hud-right">
+      <div id="scoreText" class="score">000000</div>
+      <select id="qualitySelect" class="ctrl-btn" aria-label="Graphics quality">
+        <option value="high">HIGH</option>
+        <option value="medium">MED</option>
+        <option value="low">LOW</option>
+      </select>
+      <button id="btnPad" class="ctrl-btn" type="button">PAD</button>
+      <button id="btnMute" class="ctrl-btn" type="button">SFX</button>
+      <button id="btnPause" class="ctrl-btn" type="button">PAUSE</button>
+    </div>
+  </header>
+
+  <!-- Multi-touch Android Controls -->
+  <div id="touchControls" class="touch-controls hidden">
+    <div id="touchJoystick" class="joy-base">
+      <div id="touchKnob" class="joy-knob"></div>
+    </div>
+    <div class="touch-right">
+      <div class="touch-row">
+        <button id="tSwap" class="t-btn t-sm" type="button">SWAP</button>
+        <button id="tReload" class="t-btn t-sm" type="button">RLD</button>
+        <button id="tGrenade" class="t-btn t-sm t-amber" type="button">GREN</button>
+      </div>
+      <div class="touch-row">
+        <button id="tJump" class="t-btn t-lg t-gold" type="button">JUMP</button>
+        <button id="tFire" class="t-btn t-lg t-red" type="button">FIRE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <section id="titleOverlay" class="overlay title-bg">
+    <div class="title-card">
+      <div class="kicker">THREE.JS • TYPESCRIPT • RAPIER 3D</div>
+      <h1>OPERATION SHADOW STRIKE</h1>
+      <p class="subtitle">Cinematic 2.5D Military Run-and-Gun Shooter</p>
+      <button id="btnPlay" class="primary-btn" type="button">DEPLOY MISSION</button>
+      <div class="controls-bar">
+        <span><b>A/D</b> Move</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>Space</b> Jump</span>
+        <span><b>Mouse / LMB</b> Aim &amp; Fire</span>
+        <span><b>1–5</b> Weapons</span>
+        <span><b>R</b> Reload</span>
+        <span><b>Q</b> Grenade</span>
+        <span><b>Esc</b> Pause</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause Overlay -->
+  <section id="pauseOverlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2>MISSION PAUSED</h2>
+      <div class="btn-stack">
+        <button id="btnResume" class="primary-btn" type="button">RESUME</button>
+        <button id="btnRestart" class="secondary-btn" type="button">RESTART</button>
+        <button id="btnMenu" class="secondary-btn" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Victory / Game Over Overlay -->
+  <section id="endOverlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2 id="endTitle">MISSION ACCOMPLISHED</h2>
+      <p id="endScore" class="end-score">FINAL SCORE: 000000</p>
+      <div class="btn-stack">
+        <button id="btnPlayAgain" class="primary-btn" type="button">PLAY AGAIN</button>
+        <button id="btnEndMenu" class="secondary-btn" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
