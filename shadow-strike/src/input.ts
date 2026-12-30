@@ -15,6 +15,7 @@ export class InputController {
   private touchMoveX = 0;
   private touchAimX = 1;
   private touchAimY = 0;
+  private lastFacing = 1;
   private touchJump = false;
   private touchShoot = false;
   private touchCrouch = false;
@@ -84,8 +85,19 @@ export class InputController {
     this.touchSprint = Math.abs(dx) > 0.85;
     if (Math.hypot(dx, dy) > 0.2) {
       const len = Math.hypot(dx, dy);
-      this.touchAimX = dx / len;
-      this.touchAimY = -dy / len; // screen Y down -> world Y up
+      // 8-way aim; pulling straight down crouches and fires level
+      const step = Math.PI / 4;
+      const a = Math.round(Math.atan2(-dy / len, dx / len) / step) * step;
+      this.touchAimX = Math.cos(a);
+      this.touchAimY = Math.sin(a);
+      if (this.touchCrouch && Math.abs(dx) < 0.4) {
+        this.touchAimX = this.touchAimX < -0.1 ? -1 : this.touchAimX > 0.1 ? 1 : this.lastFacing;
+        this.touchAimY = 0;
+      }
+      if (Math.abs(this.touchAimX) > 0.1) this.lastFacing = Math.sign(this.touchAimX);
+    } else {
+      this.touchAimX = this.lastFacing;
+      this.touchAimY = 0;
     }
   }
 

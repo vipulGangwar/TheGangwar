@@ -55,7 +55,7 @@ export async function buildJungleWorld(
 
   const bgMat = new THREE.MeshBasicMaterial({
     map: jungleTex || undefined,
-    color: jungleTex ? 0xffffff : 0x2f4d43,
+    color: jungleTex ? 0x8c9a98 : 0x2f4d43,
     fog: false,
     depthWrite: false,
   });
@@ -65,7 +65,7 @@ export async function buildJungleWorld(
 
   const outpostMat = new THREE.MeshBasicMaterial({
     map: outpostTex || undefined,
-    color: outpostTex ? 0xffffff : 0x4b2a22,
+    color: outpostTex ? 0x8c9a98 : 0x4b2a22,
     fog: false,
     transparent: true,
     opacity: 0,
@@ -130,8 +130,8 @@ export async function buildJungleWorld(
   scene.add(rocks);
 
   // === INSTANCED SWAYING JUNGLE GRASS & FERN TUFTS ===
-  const bladeGeo = new THREE.ConeGeometry(0.18, 0.72, 4);
-  bladeGeo.translate(0, 0.36, 0);
+  const bladeGeo = new THREE.ConeGeometry(0.13, 0.42, 4);
+  bladeGeo.translate(0, 0.21, 0);
   const bladeMat = new THREE.MeshStandardMaterial({ color: 0x4b7d30, roughness: 0.85, metalness: 0.04 });
   const grassCount = 96;
   const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);

@@ -122,6 +122,10 @@ export class ShadowStrikeGame {
   private playerCrouching = false;
   private coyoteTimer = 0;
   private hp = 100;
+  private heroMarker = new THREE.Mesh(
+    new THREE.ConeGeometry(0.28, 0.5, 3),
+    new THREE.MeshBasicMaterial({ color: 0x35e0ff, depthTest: false, fog: false })
+  );
   private maxHp = 100;
   private lives = 3;
   private score = 0;
@@ -176,8 +180,8 @@ export class ShadowStrikeGame {
     this.camera = new THREE.OrthographicCamera(
       -this.camZoom * aspect,
       this.camZoom * aspect,
-      this.camZoom * 0.62,
-      -this.camZoom * 0.42,
+      this.camZoom * 0.56,
+      -this.camZoom * 0.48,
       0.1,
       200
     );
@@ -186,6 +190,9 @@ export class ShadowStrikeGame {
 
     this.fx = new FxManager(this.scene);
     this.scene.add(this.raven.root);
+    this.heroMarker.rotation.z = Math.PI;
+    this.heroMarker.renderOrder = 10;
+    this.scene.add(this.heroMarker);
 
     window.addEventListener('resize', this.onResize);
     this.init();
@@ -411,8 +418,8 @@ export class ShadowStrikeGame {
     const aspect = Math.max(0.6, w / h);
     this.camera.left = -this.camZoom * aspect;
     this.camera.right = this.camZoom * aspect;
-    this.camera.top = this.camZoom * 0.62;
-    this.camera.bottom = -this.camZoom * 0.42;
+    this.camera.top = this.camZoom * 0.56;
+    this.camera.bottom = -this.camZoom * 0.48;
     this.camera.updateProjectionMatrix();
   }
 
@@ -434,6 +441,7 @@ export class ShadowStrikeGame {
       this.raven.update(dt, 'idle', 1, 0, false);
     }
 
+    this.heroMarker.position.set(this.raven.root.position.x, this.raven.root.position.y + 2.7, 0);
     this.worldHandles?.update(dt, this.camX);
     this.fx.update(dt);
     this.updateCamera(dt);
@@ -560,6 +568,22 @@ export class ShadowStrikeGame {
       aimDir.set(Math.sign(inp.moveX), 0);
     }
 
+    // Touch aim assist: snap to the nearest enemy within 25 degrees
+    if (!inp.usingMouseAim) {
+      let best = 20;
+      const base = aimDir.clone();
+      const pivotY = this.playerPos.y + (this.playerCrouching ? 1.0 : 1.38);
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const to = new THREE.Vector2(e.pos.x - this.playerPos.x, e.pos.y + 1.0 - pivotY);
+        const dist = to.length();
+        if (dist < best && to.normalize().dot(base) > 0.9) {
+          best = dist;
+          aimDir.copy(to);
+        }
+      }
+    }
+
     this.playerFacing = aimDir.x >= 0 ? 1 : -1;
     const aimAngle = Math.atan2(aimDir.y, aimDir.x);
 
@@ -614,7 +638,7 @@ export class ShadowStrikeGame {
       return;
     }
 
-    this.ammoMap[wId] -= 1;
+    if (wId !== WEAPON_ORDER[0]) this.ammoMap[wId] -= 1;
     this.fireCd = 1 / cfg.fireRate;
     this.raven.triggerRecoil(cfg.recoil);
     this.shake = Math.max(this.shake, cfg.recoil * 1.4);
@@ -662,6 +686,12 @@ export class ShadowStrikeGame {
       : new THREE.BoxGeometry(0.85, 0.09, 0.09);
     const mat = new THREE.MeshBasicMaterial({ color });
     const mesh = new THREE.Mesh(geo, mat);
+    const halo = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: fromEnemy ? 0xff1744 : 0xffffff, transparent: true, opacity: 0.45, depthWrite: false,
+    }));
+    halo.scale.set(1.2, 2.8, 2.8);
+    mesh.add(halo);
+    mesh.scale.y = fromEnemy ? 2 : 1.4;
     mesh.position.copy(origin);
     mesh.rotation.z = Math.atan2(dir.y, dir.x);
     this.scene.add(mesh);

@@ -45,6 +45,7 @@ const game = new ShadowStrikeGame(canvasHost, {
     touchControls.classList.toggle('hidden', !(padVisible && d.phase === 'playing'));
 
     hpFill.style.width = `${Math.max(0, (d.hp / d.maxHp) * 100)}%`;
+    document.body.classList.toggle('low-hp', d.phase === 'playing' && d.hp <= d.maxHp * 0.3);
     hpText.textContent = `${Math.ceil(d.hp)}/${d.maxHp}`;
     livesText.textContent = `LIVES ${d.lives}`;
     scoreText.textContent = String(d.score).padStart(6, '0');
@@ -86,7 +87,10 @@ const syncQuality = (val: QualityPreset): void => {
   game.setQuality(val);
 };
 
-$('btnPlay').addEventListener('click', () => game.startGame());
+$('btnPlay').addEventListener('click', () => {
+  if (isTouch && !document.fullscreenElement) toggleFullscreen();
+  game.startGame();
+});
 $('btnBriefing').addEventListener('click', () => briefingOverlay.classList.remove('hidden'));
 $('btnBriefClose').addEventListener('click', () => briefingOverlay.classList.add('hidden'));
 $('btnSettings').addEventListener('click', () => settingsOverlay.classList.remove('hidden'));
