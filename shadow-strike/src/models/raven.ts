@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getTextures } from '../textures';
 import { RavenAnimState, WeaponId } from '../types';
 
@@ -40,8 +42,14 @@ export class RavenModel {
   private deathBlend = 0;
   private bodyMaterials: THREE.MeshStandardMaterial[] = [];
 
-  // Optional GLTF AnimationMixer hook for custom Blender character rigs
+  // Optional externally-rigged GLB character. The procedural rig remains the
+  // guaranteed fallback and continues to own the weapon/muzzle attachment.
   public mixer: THREE.AnimationMixer | null = null;
+  private externalRoot: THREE.Group | null = null;
+  private externalActions = new Map<string, THREE.AnimationAction>();
+  private activeExternalAction: THREE.AnimationAction | null = null;
+  private externalReady = false;
+  private lastExternalState: RavenAnimState | null = null;
 
   constructor() {
     this.root.add(this.bodyPivot);
@@ -399,6 +407,143 @@ export class RavenModel {
     this.gunGroup.add(this.muzzleAnchor);
   }
 
+  /**
+   * Attach a rigged cinematic GLB while retaining the procedural weapon rig.
+   * The model is normalised to the existing character's ~2.1 world-unit height.
+   * Expected animation names are flexible; clips are matched by common aliases.
+   * Returns false when the model is not a usable animated humanoid, allowing
+   * the caller to keep the existing procedural Raven without breaking gameplay.
+   */
+  public attachGLB(gltf: GLTF): boolean {
+    const source = gltf.scene;
+    if (!source) return false;
+
+    const model = cloneSkeleton(source) as THREE.Group;
+    model.name = 'RavenExternalGLB';
+    model.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        materials.forEach((material) => {
+          if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+            material.envMapIntensity = Math.min(material.envMapIntensity || 1, 1.25);
+          }
+        });
+      }
+    });
+
+    // Standardise scale and ground contact without changing the game controller's coordinates.
+    model.scale.setScalar(1);
+    model.updateMatrixWorld(true);
+    const initialBounds = new THREE.Box3().setFromObject(model);
+    const size = initialBounds.getSize(new THREE.Vector3());
+    if (!Number.isFinite(size.y) || size.y < 0.25) return false;
+    const targetHeight = 2.12;
+    model.scale.setScalar(targetHeight / size.y);
+    model.updateMatrixWorld(true);
+    const scaledBounds = new THREE.Box3().setFromObject(model);
+    const center = scaledBounds.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.y -= scaledBounds.min.y;
+    model.position.z -= center.z;
+
+    // Most GLB humanoids face local -Z. Rotate that forward axis into the game's +X lane.
+    model.rotation.y = -Math.PI / 2;
+    model.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        node.frustumCulled = true;
+      }
+    });
+
+    const clips = gltf.animations || [];
+    if (clips.length === 0) return false;
+
+    const mixer = new THREE.AnimationMixer(model);
+    const aliases: Record<string, string[]> = {
+      idle: ['idle', 'breath', 'stand'],
+      walk: ['walk'],
+      run: ['run', 'jog'],
+      sprint: ['sprint', 'runfast', 'fast run'],
+      jump: ['jump', 'takeoff'],
+      fall: ['fall', 'airborne'],
+      land: ['land', 'landing'],
+      shoot: ['shoot', 'fire', 'rifle'],
+      reload: ['reload'],
+      grenade: ['grenade', 'throw'],
+      hurt: ['hurt', 'hit', 'damage'],
+      death: ['death', 'die', 'dead'],
+    };
+    const normalise = (value: string): string => value.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const clip of clips) {
+      const name = normalise(clip.name);
+      for (const [state, names] of Object.entries(aliases)) {
+        if (!actions.has(state) && names.some((alias) => name.includes(alias))) {
+          actions.set(state, mixer.clipAction(clip));
+        }
+      }
+    }
+    if (!actions.has('idle') && clips.length > 0) actions.set('idle', mixer.clipAction(clips[0]));
+    if (!actions.has('run') && actions.has('walk')) actions.set('run', actions.get('walk')!);
+    if (!actions.has('sprint') && actions.has('run')) actions.set('sprint', actions.get('run')!);
+    if (!actions.has('fall') && actions.has('jump')) actions.set('fall', actions.get('jump')!);
+    if (!actions.has('land')) actions.set('land', actions.get('idle')!);
+    if (!actions.has('shoot')) actions.set('shoot', actions.get('idle')!);
+    if (!actions.has('reload')) actions.set('reload', actions.get('idle')!);
+    if (!actions.has('grenade')) actions.set('grenade', actions.get('shoot')!);
+    if (!actions.has('hurt')) actions.set('hurt', actions.get('idle')!);
+    if (!actions.has('death')) actions.set('death', actions.get('hurt')!);
+
+    if (this.externalRoot) {
+      this.root.remove(this.externalRoot);
+      this.externalRoot.traverse((node) => {
+        if (node instanceof THREE.Mesh) {
+          node.geometry.dispose();
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach((material) => material.dispose());
+        }
+      });
+    }
+
+    this.externalRoot = model;
+    this.mixer = mixer;
+    this.externalActions = actions;
+    this.activeExternalAction = null;
+    this.lastExternalState = null;
+    this.root.add(model);
+
+    // Keep the existing weapon model, muzzle anchor and firing code. The external
+    // character supplies the body; the procedural arms are hidden to avoid doubles.
+    this.torsoPivot.remove(this.gunPivot);
+    this.root.add(this.gunPivot);
+    this.gunPivot.position.set(0.05, 1.43, 0);
+    this.rightArm.visible = false;
+    this.leftArm.visible = false;
+    this.bodyPivot.visible = false;
+    this.externalReady = true;
+    this.playExternalState('idle', 0.12);
+    return true;
+  }
+
+  private playExternalState(state: RavenAnimState, fadeSeconds: number): void {
+    if (!this.externalReady) return;
+    const key = this.externalActions.has(state) ? state : 'idle';
+    if (this.lastExternalState === state && this.activeExternalAction) return;
+    const next = this.externalActions.get(key);
+    if (!next) return;
+    next.reset();
+    next.enabled = true;
+    next.setEffectiveTimeScale(1);
+    next.setEffectiveWeight(1);
+    next.play();
+    if (this.activeExternalAction && this.activeExternalAction !== next) {
+      this.activeExternalAction.crossFadeTo(next, fadeSeconds, false);
+    }
+    this.activeExternalAction = next;
+    this.lastExternalState = state;
+  }
+
   public setWeapon(id: WeaponId): void {
     this.activeWeapon = id;
     (Object.keys(this.gunMeshes) as WeaponId[]).forEach((k) => {
@@ -429,9 +574,8 @@ export class RavenModel {
     aimAngleWorld: number,
     crouching: boolean
   ): void {
-    if (this.mixer) {
-      this.mixer.update(dt);
-    }
+    if (this.externalReady) this.playExternalState(state, state === 'death' ? 0.08 : 0.16);
+    if (this.mixer) this.mixer.update(dt);
 
     this.animTime += dt;
     this.recoil = Math.max(0, this.recoil - dt * 1.9);
@@ -532,13 +676,31 @@ export class RavenModel {
       }
     }
 
+    // Cinematic procedural secondary motion. These layers keep the fallback
+    // character expressive while a production rigged GLB is being prepared.
+    const locomoting = state === 'run' || state === 'walk' || state === 'sprint';
+    const breathing = Math.sin(this.animTime * 2.35) * (locomoting ? 0.006 : 0.014);
+    const stridePhase = this.animTime * (state === 'sprint' ? 16 : state === 'run' ? 12.2 : 8.5);
+    const shoulderCounter = locomoting ? Math.sin(stridePhase + Math.PI) * 0.075 : 0;
+    const aimBrace = state === 'shoot' || state === 'idle' ? -0.035 : 0;
+    const hitFlinch = state === 'hurt' ? Math.sin(this.animTime * 34) * 0.08 : 0;
+
     const lerpK = Math.min(1, dt * 14);
     this.leftHip.rotation.z = THREE.MathUtils.lerp(this.leftHip.rotation.z, lHip, lerpK);
     this.rightHip.rotation.z = THREE.MathUtils.lerp(this.rightHip.rotation.z, rHip, lerpK);
     this.leftKnee.rotation.z = THREE.MathUtils.lerp(this.leftKnee.rotation.z, lKnee, lerpK);
     this.rightKnee.rotation.z = THREE.MathUtils.lerp(this.rightKnee.rotation.z, rKnee, lerpK);
     this.bodyPivot.position.y = THREE.MathUtils.lerp(this.bodyPivot.position.y, bodyY, lerpK);
-    this.torsoPivot.rotation.z = THREE.MathUtils.lerp(this.torsoPivot.rotation.z, bodyLean, lerpK);
+    this.torsoPivot.rotation.z = THREE.MathUtils.lerp(this.torsoPivot.rotation.z, bodyLean + hitFlinch, lerpK);
+    this.torsoPivot.position.y = 1.02 + breathing + (locomoting ? Math.abs(Math.sin(stridePhase)) * 0.018 : 0);
+    // Subtle counter-swing in the shoulders sells weight and stabilises the rifle.
+    this.leftArm.rotation.z = THREE.MathUtils.lerp(this.leftArm.rotation.z, shoulderCounter + aimBrace, lerpK);
+    this.rightArm.rotation.z = THREE.MathUtils.lerp(this.rightArm.rotation.z, -shoulderCounter + aimBrace - this.recoil * 0.12, lerpK);
+    this.headGroup.rotation.z = THREE.MathUtils.lerp(
+      this.headGroup.rotation.z,
+      locomoting ? -Math.sin(stridePhase) * 0.035 : Math.sin(this.animTime * 1.7) * 0.012,
+      Math.min(1, dt * 8)
+    );
 
     // Flowing 3-segment red scarf wave
     const scarfSpeed = state === 'sprint' ? 16 : state === 'run' ? 11.5 : 5.5;

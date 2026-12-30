@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { getTextures } from '../textures';
 import { EnemyType } from '../types';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export interface EnemyRig {
   root: THREE.Group;
@@ -33,7 +35,53 @@ function mesh(geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0)
   return obj;
 }
 
-export function createEnemyRig(type: EnemyType): EnemyRig {
+export function createEnemyRig(type: EnemyType, gltf?: GLTF | null): EnemyRig {
+  // Prefer supplied, rigged GLB assets for humanoid enemies. The procedural
+  // rigs below remain the guaranteed fallback when an asset is absent.
+  if (gltf && (type === 'soldier' || type === 'heavy' || type === 'robot')) {
+    const root = new THREE.Group();
+    const model = cloneSkeleton(gltf.scene);
+    model.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => { if (m instanceof THREE.MeshStandardMaterial) m.roughness = Math.max(0.35, m.roughness); });
+        else if (obj.material instanceof THREE.MeshStandardMaterial) obj.material.roughness = Math.max(0.35, obj.material.roughness);
+      }
+    });
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const targetHeight = type === 'robot' ? 2.9 : type === 'heavy' ? 2.15 : 1.85;
+    const scale = targetHeight / Math.max(0.001, size.y);
+    model.scale.setScalar(scale);
+    const scaledBounds = new THREE.Box3().setFromObject(model);
+    model.position.y -= scaledBounds.min.y;
+    root.add(model);
+    const mixer = new THREE.AnimationMixer(model);
+    const clips = gltf.animations || [];
+    const findClip = (...terms: string[]) => clips.find((clip) => terms.some((term) => clip.name.toLowerCase().includes(term)));
+    const actions = new Map<string, THREE.AnimationAction>();
+    const aliases: Record<string, string[]> = { patrol: ['run', 'walk', 'move'], aim: ['aim', 'idle', 'stand'], shoot: ['shoot', 'fire', 'attack'], reload: ['reload'], cover: ['crouch', 'cover'], hurt: ['hit', 'hurt', 'damage'], death: ['death', 'die'] };
+    for (const [state, terms] of Object.entries(aliases)) {
+      const clip = findClip(...terms);
+      if (clip) actions.set(state, mixer.clipAction(clip));
+    }
+    let active: THREE.AnimationAction | undefined;
+    return {
+      root, muzzleOffset: new THREE.Vector3(0.9, targetHeight * 0.72, 0), materials: [],
+      animate: (dt, state, facing, _time) => {
+        root.scale.x = Math.abs(root.scale.x) * (facing >= 0 ? 1 : -1);
+        mixer.update(Math.min(dt, 0.05));
+        const key = actions.has(state) ? state : state === 'patrol' ? 'aim' : 'aim';
+        const next = actions.get(key) || actions.get('aim') || actions.values().next().value;
+        if (next && next !== active) {
+          next.reset().fadeIn(0.16).play();
+          active?.fadeOut(0.16);
+          active = next;
+        }
+      },
+    };
+  }
   const tex = getTextures();
   const root = new THREE.Group();
   const mats: THREE.MeshStandardMaterial[] = [];

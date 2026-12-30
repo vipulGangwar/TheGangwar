@@ -149,6 +149,7 @@ export class ShadowStrikeGame {
   private projectiles: Projectile[] = [];
   private grenadeObjs: GrenadeObj[] = [];
   private enemies: EnemyEntity[] = [];
+  private enemyModels = new Map<EnemyType, Awaited<ReturnType<AssetManager['tryLoadGLB']>>>();
   private props: PropEntity[] = [];
   private nextId = 1;
   private objective = 'INFILTRATE JUNGLE OUTPOST';
@@ -194,6 +195,17 @@ export class ShadowStrikeGame {
     await this.physics.init();
     this.worldHandles = await buildJungleWorld(this.scene, this.assets);
 
+    // Hybrid character pipeline: prefer a rigged cinematic GLB when supplied,
+    // but retain the complete procedural Raven when the model is absent/invalid.
+    const ravenAsset = await this.assets.tryLoadGLB('raven');
+    if (ravenAsset) {
+      const attached = this.raven.attachGLB(ravenAsset);
+      if (!attached) console.warn('[Operation Shadow Strike] raven.glb loaded but has no usable animated character clips; using procedural Raven.');
+      else console.info('[Operation Shadow Strike] Cinematic Raven GLB loaded successfully.');
+    } else {
+      console.info('[Operation Shadow Strike] raven.glb not found; using procedural Raven fallback.');
+    }
+
     // Checkpoint beacon pole
     const pole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.1, 0.1, 3.0, 8),
@@ -208,6 +220,13 @@ export class ShadowStrikeGame {
     this.checkpointBeacon.position.set(CHECKPOINT_X, 3.1, -1.6);
     this.scene.add(this.checkpointBeacon);
 
+    // Optional cinematic enemy assets. Missing or invalid files transparently
+    // fall back to the existing procedural rigs.
+    const enemyAssetNames: Partial<Record<EnemyType, string>> = { soldier: 'soldier', heavy: 'heavy', robot: 'robot' };
+    await Promise.all(Object.entries(enemyAssetNames).map(async ([type, name]) => {
+      const gltf = await this.assets.tryLoadGLB(name!);
+      if (gltf) this.enemyModels.set(type as EnemyType, gltf);
+    }));
     this.resetWorldEntities();
     this.emitHud();
 
@@ -308,7 +327,7 @@ export class ShadowStrikeGame {
     // Spawn enemies
     for (const sp of ENEMY_SPAWNS) {
       const cfg = ENEMY_CONFIGS[sp.type];
-      const rig = createEnemyRig(sp.type);
+      const rig = createEnemyRig(sp.type, this.enemyModels.get(sp.type));
       rig.root.position.set(sp.x, sp.y, 0);
       this.scene.add(rig.root);
       this.enemies.push({
@@ -752,6 +771,10 @@ export class ShadowStrikeGame {
           e.timer = 0.35;
           e.shotsLeft = 3;
         } else if (e.state === 'cover' && e.timer <= 0) {
+          // Brief lateral reposition before reloading, creating readable
+          // squad movement rather than stationary turret behaviour.
+          const reposition = Math.sign(this.playerPos.x - e.pos.x) * -0.45;
+          e.pos.x = THREE.MathUtils.clamp(e.pos.x + reposition, e.spawnX - 3.5, e.spawnX + 3.5);
           e.state = 'reload';
           e.timer = 1.1;
         } else if (e.state === 'reload' && e.timer <= 0) {
