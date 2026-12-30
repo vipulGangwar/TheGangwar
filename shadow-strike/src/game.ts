@@ -20,6 +20,7 @@ import { InputController } from './input';
 import { createEnemyRig, EnemyRig } from './models/enemies';
 import { RavenModel } from './models/raven';
 import { PhysicsWorld } from './physics';
+import { getTextures } from './textures';
 import { EnemyType, GamePhase, QualityPreset, RavenAnimState, WeaponId } from './types';
 import { buildJungleWorld, JungleWorldHandles } from './world/jungle';
 
@@ -62,6 +63,7 @@ interface EnemyEntity {
   hurtTimer: number;
   phase2: boolean;
   dead: boolean;
+  deathTimer: number;
 }
 
 interface PropEntity {
@@ -330,32 +332,50 @@ export class ShadowStrikeGame {
         hurtTimer: 0,
         phase2: false,
         dead: false,
+        deathTimer: 0,
       });
     }
 
-    // Spawn explosive barrels
-    const barrelMat = new THREE.MeshStandardMaterial({ color: 0xcc2e24, roughness: 0.5, metalness: 0.35 });
-    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffc833, roughness: 0.6 });
+    // Spawn textured explosive fuel drums with rolling steel hoops
+    const tex = getTextures();
+    const barrelMat = new THREE.MeshStandardMaterial({
+      map: tex.fuelDrum,
+      roughness: 0.46,
+      metalness: 0.45,
+    });
+    const hoopMat = new THREE.MeshStandardMaterial({
+      map: tex.metalDark,
+      roughness: 0.38,
+      metalness: 0.8,
+    });
     for (const sp of BARREL_SPAWNS) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 12), barrelMat.clone());
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.24, 12), stripeMat);
-      mesh.add(band);
-      mesh.position.set(sp.x, sp.y + 0.65, 0);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.32, 16), barrelMat);
+      for (const hy of [-0.62, -0.22, 0.22, 0.62]) {
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.455, 0.032, 6, 16), hoopMat);
+        hoop.rotation.x = Math.PI / 2;
+        hoop.position.y = hy;
+        mesh.add(hoop);
+      }
+      mesh.position.set(sp.x, sp.y + 0.66, 0);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.scene.add(mesh);
-      this.props.push({ kind: 'barrel', mesh, pos: new THREE.Vector3(sp.x, sp.y + 0.65, 0), hp: 28, dead: false });
+      this.props.push({ kind: 'barrel', mesh, pos: new THREE.Vector3(sp.x, sp.y + 0.66, 0), hp: 28, dead: false });
     }
 
-    // Spawn destructible supply crates
-    const crateMat = new THREE.MeshStandardMaterial({ color: 0x9c6e38, roughness: 0.85, metalness: 0.08 });
+    // Spawn textured destructible military supply crates
+    const crateMat = new THREE.MeshStandardMaterial({
+      map: tex.ammoCrate,
+      roughness: 0.82,
+      metalness: 0.14,
+    });
     for (const sp of CRATE_SPAWNS) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), crateMat.clone());
-      mesh.position.set(sp.x, sp.y + 0.55, 0);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.12, 1.12), crateMat);
+      mesh.position.set(sp.x, sp.y + 0.56, 0);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.scene.add(mesh);
-      this.props.push({ kind: 'crate', mesh, pos: new THREE.Vector3(sp.x, sp.y + 0.55, 0), hp: 32, dead: false });
+      this.props.push({ kind: 'crate', mesh, pos: new THREE.Vector3(sp.x, sp.y + 0.56, 0), hp: 32, dead: false });
     }
   }
 
@@ -652,7 +672,16 @@ export class ShadowStrikeGame {
 
   private updateEnemies(dt: number): void {
     for (const e of this.enemies) {
-      if (e.dead) continue;
+      if (e.dead) {
+        if (e.deathTimer > 0) {
+          e.deathTimer -= dt;
+          e.rig.animate(dt, 'death', e.facing, this.elapsed, e.phase2);
+          if (e.deathTimer <= 0) {
+            this.scene.remove(e.rig.root);
+          }
+        }
+        continue;
+      }
       e.timer -= dt;
       if (e.hurtTimer > 0) {
         e.hurtTimer = Math.max(0, e.hurtTimer - dt);
@@ -669,23 +698,27 @@ export class ShadowStrikeGame {
         if (!this.bossActive && dist < 24) {
           this.bossActive = true;
           this.objective = 'DEFEAT IRON COLOSSUS';
+          this.fx.spawnShockwave(e.pos, 0xff5a28, 12);
           this.audio.explosion(true);
           this.shake = 0.65;
           this.emitHud();
         }
         if (this.bossActive) {
-          if (e.hp <= e.maxHp * 0.7 && !e.hurtTimer && e.shotsLeft !== 99) {
+          if (e.hp <= e.maxHp * 0.7 && e.shotsLeft !== 99) {
             e.shotsLeft = 99;
             this.score += 750;
-            this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(-0.6, 4.2, 0.5)), 1.45);
+            if (e.rig.podGroup) e.rig.podGroup.visible = false;
+            this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(-0.6, 5.0, 0.9)), 1.55);
+            this.fx.spawnShockwave(e.pos, 0xffae42, 10);
             this.audio.explosion(true);
-            this.shake = 0.7;
+            this.shake = 0.75;
           }
           if (e.hp <= e.maxHp * 0.5 && !e.phase2) {
             e.phase2 = true;
-            this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 1.8);
+            this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(0, 3.0, 0)), 1.9);
+            this.fx.spawnShockwave(e.pos, 0xff3b2f, 14);
             this.audio.explosion(true);
-            this.shake = 0.85;
+            this.shake = 0.9;
           }
           e.pos.x = 89 + Math.sin(this.elapsed * (e.phase2 ? 1.8 : 1.0)) * (e.phase2 ? 2.4 : 1.2);
           if (e.timer <= 0) {
@@ -885,11 +918,11 @@ export class ShadowStrikeGame {
     this.audio.hit();
     if (e.hp <= 0) {
       e.dead = true;
+      e.deathTimer = e.type === 'boss' ? 1.1 : e.type === 'helicopter' ? 0.1 : 0.55;
       this.score += e.scoreValue;
-      this.scene.remove(e.rig.root);
-      this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(0, e.type === 'boss' ? 2.2 : 1.0, 0)), e.type === 'boss' ? 2.2 : 1.0);
+      this.fx.spawnExplosion(e.pos.clone().add(new THREE.Vector3(0, e.type === 'boss' ? 2.6 : 1.0, 0)), e.type === 'boss' ? 2.4 : 1.0);
       this.audio.explosion(e.type === 'boss' || e.type === 'helicopter');
-      this.shake = Math.max(this.shake, e.type === 'boss' ? 1.1 : 0.4);
+      this.shake = Math.max(this.shake, e.type === 'boss' ? 1.15 : 0.42);
       if (e.type === 'boss') {
         this.bossActive = false;
         this.phase = 'victory';
