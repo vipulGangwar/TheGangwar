@@ -27,6 +27,9 @@ export interface TextureLibrary {
   fireSprite: THREE.CanvasTexture;
   muzzleSprite: THREE.CanvasTexture;
   rockTex: THREE.CanvasTexture;
+  shadowBlob: THREE.CanvasTexture;
+  mistSprite: THREE.CanvasTexture;
+  godRay: THREE.CanvasTexture;
 }
 
 let cached: TextureLibrary | null = null;
@@ -312,56 +315,109 @@ function makeSteelDeck(): THREE.CanvasTexture {
 function makeGrassTop(): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(256, 256);
   const rand = seededNoise(505);
-  ctx.fillStyle = '#3b6428';
+  ctx.fillStyle = '#2d4f20';
   ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 650; i++) {
+  // Deep mossy patches
+  for (let i = 0; i < 160; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(66, 108, 42, 0.45)' : 'rgba(28, 48, 20, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(rand() * 256, rand() * 256, 10 + rand() * 22, 6 + rand() * 14, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Fine grass speckles & loam flecks
+  for (let i = 0; i < 900; i++) {
     const shade = rand();
     ctx.fillStyle =
-      shade > 0.7 ? '#5c8c38' : shade > 0.35 ? '#426e2a' : shade > 0.15 ? '#2b4a1c' : '#5e4b2c';
-    ctx.fillRect(rand() * 256, rand() * 256, 3 + rand() * 6, 3 + rand() * 8);
+      shade > 0.78 ? '#65963c' : shade > 0.45 ? '#3d6926' : shade > 0.2 ? '#233c18' : '#4a3b22';
+    ctx.fillRect(rand() * 256, rand() * 256, 2 + rand() * 3, 2 + rand() * 5);
   }
   return toTex(c, 18, 2.5);
 }
 
 function makeSoilStrata(): THREE.CanvasTexture {
-  const [c, ctx] = makeCanvas(256, 256);
+  const [c, ctx] = makeCanvas(512, 256);
   const rand = seededNoise(808);
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#3e2d1e');
-  grad.addColorStop(0.28, '#4f3723');
-  grad.addColorStop(0.65, '#3b2b1e');
-  grad.addColorStop(1, '#251d17');
+  grad.addColorStop(0, '#2a2419');
+  grad.addColorStop(0.14, '#3d2c1e');
+  grad.addColorStop(0.45, '#2f2218');
+  grad.addColorStop(0.75, '#261e17');
+  grad.addColorStop(1, '#181410');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 512, 256);
 
-  // Embedded pebbles & roots
-  for (let i = 0; i < 240; i++) {
-    const s = 3 + rand() * 14;
-    ctx.fillStyle = rand() > 0.55 ? 'rgba(92,82,70,0.45)' : 'rgba(28,18,10,0.48)';
+  // Thin horizontal sedimentary rock & clay strata bands
+  for (let i = 0; i < 26; i++) {
+    const y = rand() * 256;
+    const h = 2 + rand() * 8;
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(92, 72, 52, 0.16)' : 'rgba(18, 12, 8, 0.24)';
+    ctx.fillRect(0, y, 512, h);
+  }
+
+  // Subtle dark moss/root overhang along top edge
+  for (let x = 0; x < 512; x += 6) {
+    const drop = 8 + rand() * 16;
+    ctx.fillStyle = rand() > 0.35 ? 'rgba(34, 52, 22, 0.55)' : 'rgba(20, 24, 14, 0.5)';
+    ctx.fillRect(x, 0, 6 + rand() * 4, drop);
+  }
+
+  // Fine organic gravel & grit (NO big repetitive ovals!)
+  for (let i = 0; i < 1400; i++) {
+    const s = 1 + rand() * 4.5;
+    ctx.fillStyle =
+      rand() > 0.65
+        ? 'rgba(110, 96, 78, 0.28)'
+        : rand() > 0.3
+        ? 'rgba(26, 18, 12, 0.36)'
+        : 'rgba(78, 60, 42, 0.24)';
+    ctx.fillRect(rand() * 512, rand() * 256, s * 1.4, s * 0.8);
+  }
+
+  // Sparse small embedded stones
+  for (let i = 0; i < 28; i++) {
+    const sx = rand() * 512;
+    const sy = 26 + rand() * 210;
+    const rx = 4 + rand() * 9;
+    const ry = 2.5 + rand() * 5;
+    ctx.fillStyle = 'rgba(72, 66, 58, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(rand() * 256, rand() * 256, s, s * 0.55, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.ellipse(sx, sy, rx, ry, (rand() - 0.5) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(15, 12, 10, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + ry * 0.45, rx * 0.9, ry * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  return toTex(c, 22, 1.5);
+  return toTex(c, 12, 1);
 }
 
 function makeWaterCaustic(): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(256, 256);
   const rand = seededNoise(909);
-  ctx.fillStyle = '#1f6f7d';
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#2a8b99');
+  grad.addColorStop(0.5, '#196270');
+  grad.addColorStop(1, '#104452');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Flowing ripple streaks
-  for (let i = 0; i < 140; i++) {
+  // Flowing ripple streaks & subtle whitewater foam glints
+  for (let i = 0; i < 190; i++) {
     const x = rand() * 256;
     const y = rand() * 256;
-    const w = 18 + rand() * 64;
-    ctx.fillStyle = rand() > 0.4 ? 'rgba(130, 232, 240, 0.25)' : 'rgba(14, 58, 70, 0.32)';
+    const w = 16 + rand() * 72;
+    const r = rand();
+    ctx.fillStyle =
+      r > 0.85
+        ? 'rgba(218, 250, 255, 0.42)'
+        : r > 0.45
+        ? 'rgba(104, 218, 232, 0.28)'
+        : 'rgba(8, 42, 54, 0.35)';
     ctx.beginPath();
-    ctx.ellipse(x, y, w, 2 + rand() * 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, w, 1.5 + rand() * 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  return toTex(c, 16, 1.2);
+  return toTex(c, 14, 1.2);
 }
 
 function makeFuelDrum(): THREE.CanvasTexture {
@@ -473,6 +529,30 @@ function makeRadialSprite(stops: Array<[number, string]>): THREE.CanvasTexture {
   return t;
 }
 
+function makeGodRay(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(128, 256);
+  const gx = ctx.createLinearGradient(0, 0, 128, 0);
+  gx.addColorStop(0, 'rgba(255, 242, 196, 0)');
+  gx.addColorStop(0.5, 'rgba(255, 242, 196, 0.9)');
+  gx.addColorStop(1, 'rgba(255, 242, 196, 0)');
+  ctx.fillStyle = gx;
+  ctx.fillRect(0, 0, 128, 256);
+
+  ctx.globalCompositeOperation = 'destination-in';
+  const gy = ctx.createLinearGradient(0, 0, 0, 256);
+  gy.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+  gy.addColorStop(0.65, 'rgba(255, 255, 255, 0.35)');
+  gy.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = gy;
+  ctx.fillRect(0, 0, 128, 256);
+  ctx.globalCompositeOperation = 'source-over';
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
 export function getTextures(): TextureLibrary {
   if (cached) return cached;
   const [concrete, concreteBump] = makeConcrete();
@@ -511,6 +591,17 @@ export function getTextures(): TextureLibrary {
       [0.75, 'rgba(255, 118, 32, 0.35)'],
       [1, 'rgba(255, 80, 10, 0)'],
     ]),
+    shadowBlob: makeRadialSprite([
+      [0, 'rgba(0, 0, 0, 0.68)'],
+      [0.5, 'rgba(0, 0, 0, 0.32)'],
+      [1, 'rgba(0, 0, 0, 0)'],
+    ]),
+    mistSprite: makeRadialSprite([
+      [0, 'rgba(210, 238, 232, 0.36)'],
+      [0.5, 'rgba(165, 205, 198, 0.16)'],
+      [1, 'rgba(140, 185, 178, 0)'],
+    ]),
+    godRay: makeGodRay(),
   };
   return cached;
 }

@@ -110,39 +110,54 @@ export async function buildJungleWorld(
   river.position.set(46, -0.72, 5.7);
   scene.add(river);
 
-  // === INSTANCED ROCKS & BOULDERS (textured moss-granite) ===
+  // === INSTANCED ORGANIC BOULDERS (low/wide mossy granite clusters) ===
   const dummy = new THREE.Object3D();
   const rockGeo = new THREE.DodecahedronGeometry(0.75, 1);
   const rockMat = new THREE.MeshStandardMaterial({
     map: tex.rockTex,
-    roughness: 0.9,
-    metalness: 0.06,
+    roughness: 0.92,
+    metalness: 0.05,
   });
-  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 30);
-  for (let i = 0; i < 30; i++) {
-    dummy.position.set(i * 3.6 - 3, 0.16, -2.9 - (i % 3) * 0.7);
-    dummy.rotation.set(i * 0.5, i * 1.1, i * 0.25);
-    dummy.scale.set(0.8 + (i % 3) * 0.32, 0.48 + (i % 2) * 0.28, 0.8);
+  const seeded = (n: number) => {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, 26);
+  for (let i = 0; i < 26; i++) {
+    const jitterX = (seeded(i) - 0.5) * 2.4;
+    const zBand = -2.6 - seeded(i + 50) * 1.9;
+    const sx = 0.95 + seeded(i + 10) * 0.95;
+    const sy = 0.34 + seeded(i + 20) * 0.42;
+    const sz = 0.75 + seeded(i + 30) * 0.65;
+    dummy.position.set(i * 4.1 - 3 + jitterX, sy * 0.28, zBand);
+    dummy.rotation.set((seeded(i + 40) - 0.5) * 0.35, seeded(i + 60) * Math.PI * 2, (seeded(i + 70) - 0.5) * 0.25);
+    dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
     rocks.setMatrixAt(i, dummy.matrix);
   }
   rocks.receiveShadow = true;
   scene.add(rocks);
 
-  // === INSTANCED SWAYING JUNGLE GRASS & FERN TUFTS ===
-  const bladeGeo = new THREE.ConeGeometry(0.13, 0.42, 4);
-  bladeGeo.translate(0, 0.21, 0);
-  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x4b7d30, roughness: 0.85, metalness: 0.04 });
-  const grassCount = 96;
-  const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
-  for (let i = 0; i < grassCount; i++) {
-    const zBand = i % 3 === 0 ? 2.85 : -2.2 - (i % 2) * 0.9;
-    dummy.position.set(i * 1.12 - 4, -0.02, zBand);
-    dummy.rotation.set((Math.random() - 0.5) * 0.25, Math.random() * Math.PI, (Math.random() - 0.5) * 0.45);
-    const sc = 0.65 + (i % 4) * 0.26;
-    dummy.scale.set(sc * 0.85, sc, sc * 0.6);
-    dummy.updateMatrix();
-    blades.setMatrixAt(i, dummy.matrix);
+  // === INSTANCED LUSH CLUSTERED FERN / GRASS TUFTS ===
+  const bladeGeo = new THREE.ConeGeometry(0.11, 0.48, 4);
+  bladeGeo.translate(0, 0.24, 0);
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x3b6928, roughness: 0.88, metalness: 0.04 });
+  const clusterCount = 46;
+  const bladesPerCluster = 3;
+  const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, clusterCount * bladesPerCluster);
+  let bi = 0;
+  for (let c = 0; c < clusterCount; c++) {
+    const cx = c * 2.25 - 4 + (seeded(c + 101) - 0.5) * 1.6;
+    const cz = seeded(c + 151) > 0.4 ? -2.2 - seeded(c + 201) * 1.2 : 2.65 + seeded(c + 251) * 0.45;
+    const baseScale = 0.55 + seeded(c + 301) * 0.65;
+    for (let f = 0; f < bladesPerCluster; f++) {
+      const fanAngle = (f - 1) * (0.48 + seeded(c * 5 + f) * 0.22);
+      dummy.position.set(cx + (f - 1) * 0.12, -0.02, cz + (seeded(c * 7 + f) - 0.5) * 0.12);
+      dummy.rotation.set((seeded(c * 9 + f) - 0.5) * 0.35, seeded(c * 3 + f) * Math.PI, fanAngle);
+      dummy.scale.set(baseScale * 0.9, baseScale * (0.78 + seeded(c * 11 + f) * 0.4), baseScale * 0.55);
+      dummy.updateMatrix();
+      blades.setMatrixAt(bi++, dummy.matrix);
+    }
   }
   scene.add(blades);
 
@@ -162,6 +177,10 @@ export async function buildJungleWorld(
   const sandbagMat = new THREE.MeshStandardMaterial({ color: 0x8f7e58, roughness: 0.95, metalness: 0.02 });
   const darkSlit = new THREE.MeshBasicMaterial({ color: 0x0b0e0c });
 
+  const bunkerBeacons: THREE.Mesh[] = [];
+  const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff3b2f });
+  const slitGlowMat = new THREE.MeshBasicMaterial({ color: 0xff7b28, transparent: true, opacity: 0.3 });
+
   for (const bx of [26, 56, 84]) {
     const bunker = new THREE.Group();
     bunker.position.set(bx, 0, -4.6);
@@ -179,13 +198,16 @@ export async function buildJungleWorld(
     roof.castShadow = true;
     bunker.add(roof);
 
-    // Steel armored firing slit bezel & interior dark opening
+    // Steel armored firing slit bezel & interior dark opening + faint warm interior light
     const bezel = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.64, 0.24), bunkerTrimMat);
     bezel.position.set(0, 1.85, 1.56);
     bunker.add(bezel);
     const slit = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.36, 0.26), darkSlit);
     slit.position.set(0, 1.85, 1.58);
     bunker.add(slit);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.14), slitGlowMat);
+    glow.position.set(0, 1.76, 1.72);
+    bunker.add(glow);
 
     // Corner support buttresses
     for (const sx of [-2.8, 2.8]) {
@@ -210,6 +232,10 @@ export async function buildJungleWorld(
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 2.2, 6), bunkerTrimMat);
     mast.position.set(2.1, 4.35, -0.4);
     bunker.add(mast);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), beaconMat);
+    beacon.position.set(2.1, 5.48, -0.4);
+    bunker.add(beacon);
+    bunkerBeacons.push(beacon);
 
     scene.add(bunker);
   }
@@ -316,6 +342,58 @@ export async function buildJungleWorld(
     platformMeshes.set(idx, grp);
   });
 
+  // === DIAGONAL VOLUMETRIC SUN SHAFTS (God Rays) ===
+  const godRays: THREE.Mesh[] = [];
+  const rayMat = new THREE.MeshBasicMaterial({
+    map: tex.godRay,
+    color: 0xffeeb0,
+    transparent: true,
+    opacity: 0.14,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  for (const rx of [6, 20, 38, 52]) {
+    const ray = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 22), rayMat);
+    ray.position.set(rx, 8.2, -10.5);
+    ray.rotation.z = -0.32;
+    scene.add(ray);
+    godRays.push(ray);
+  }
+
+  // === SOFT DRIFTING WATERFALL / JUNGLE MIST ===
+  const mistSprites: Array<{ sprite: THREE.Sprite; baseX: number; speed: number; phase: number }> = [];
+  for (let i = 0; i < 10; i++) {
+    const mMat = new THREE.SpriteMaterial({
+      map: tex.mistSprite,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    const sp = new THREE.Sprite(mMat);
+    const baseX = i * 9.5 - 4;
+    sp.position.set(baseX, 1.4 + (i % 3) * 0.9, -9.5 - (i % 2) * 2.5);
+    const sc = 9 + (i % 3) * 3.5;
+    sp.scale.set(sc * 1.9, sc * 0.72, 1);
+    scene.add(sp);
+    mistSprites.push({ sprite: sp, baseX, speed: 0.55 + (i % 3) * 0.18, phase: i * 1.7 });
+  }
+
+  // === RISING SMOKE PLUME FROM DESTROYED VEHICLE WRECK ===
+  const wreckSmoke: Array<{ sprite: THREE.Sprite; offset: number }> = [];
+  for (let i = 0; i < 5; i++) {
+    const smMat = new THREE.SpriteMaterial({
+      map: tex.smokeSprite,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    });
+    const sp = new THREE.Sprite(smMat);
+    sp.position.set(16.2, 2.0, -3.0);
+    scene.add(sp);
+    wreckSmoke.push({ sprite: sp, offset: i * 0.2 });
+  }
+
   // === AMBIENT JUNGLE POLLEN / VOLCANIC EMBER MOTES ===
   const pCount = 140;
   const pPos = new Float32Array(pCount * 3);
@@ -356,6 +434,30 @@ export async function buildJungleWorld(
       // Gentle jungle foliage sway
       blades.position.x = Math.sin(time.v * 1.4) * 0.04;
 
+      // God rays gently shimmer & fade as entering volcanic outpost
+      rayMat.opacity = (0.11 + Math.sin(time.v * 0.7) * 0.03) * (1 - blend);
+
+      // Drifting low mist sprites
+      for (const m of mistSprites) {
+        m.sprite.position.x = m.baseX + Math.sin(time.v * 0.22 * m.speed + m.phase) * 3.2;
+        (m.sprite.material as THREE.SpriteMaterial).opacity = (0.34 + Math.sin(time.v * 0.5 + m.phase) * 0.08) * (1 - blend * 0.5);
+      }
+
+      // Wreck rising smoke plume loop
+      for (const ws of wreckSmoke) {
+        const life = (time.v * 0.28 + ws.offset) % 1;
+        ws.sprite.position.set(16.1 + Math.sin(life * 5 + ws.offset * 8) * 0.45 + life * 1.2, 2.0 + life * 3.8, -3.0);
+        const s = 1.1 + life * 2.8;
+        ws.sprite.scale.set(s, s, 1);
+        (ws.sprite.material as THREE.SpriteMaterial).opacity = Math.sin(life * Math.PI) * 0.42;
+      }
+
+      // Blinking bunker warning beacons
+      const blink = Math.floor(time.v * 2.4) % 2 === 0;
+      bunkerBeacons.forEach((b) => {
+        b.visible = blink;
+      });
+
       moteMat.color.setHex(blend > 0.4 ? 0xff9a44 : 0xfff0b8);
       motes.position.y = Math.sin(time.v * 0.8) * 0.25;
       motes.position.x = Math.sin(time.v * 0.35) * 0.6;
@@ -370,6 +472,9 @@ export async function buildJungleWorld(
       }
       motes.visible = q !== 'low';
       blades.visible = q !== 'low';
+      godRays.forEach((r) => {
+        r.visible = q !== 'low';
+      });
     },
   };
 }

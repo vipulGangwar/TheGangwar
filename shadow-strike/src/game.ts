@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   BARREL_SPAWNS,
   BOSS_ARENA_X,
@@ -162,6 +163,7 @@ export class ShadowStrikeGame {
   private aimPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   private aimPoint = new THREE.Vector3(10, 1.4, 0);
   private checkpointBeacon: THREE.Mesh | null = null;
+  private ravenShadow: THREE.Mesh | null = null;
 
   constructor(container: HTMLElement, callbacks: HudCallbacks) {
     this.container = container;
@@ -173,8 +175,13 @@ export class ShadowStrikeGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.14;
     container.appendChild(this.renderer.domElement);
+
+    // Procedural IBL reflections so steel, gunmetal, canopy glass, and armor pop realistically
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
 
     const aspect = Math.max(0.5, container.clientWidth / Math.max(1, container.clientHeight));
     this.camera = new THREE.OrthographicCamera(
@@ -193,6 +200,18 @@ export class ShadowStrikeGame {
     this.heroMarker.rotation.z = Math.PI;
     this.heroMarker.renderOrder = 10;
     this.scene.add(this.heroMarker);
+
+    // Soft grounded contact shadow blob beneath Raven
+    const shMat = new THREE.MeshBasicMaterial({
+      map: getTextures().shadowBlob,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    });
+    this.ravenShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), shMat);
+    this.ravenShadow.rotation.x = -Math.PI / 2;
+    this.ravenShadow.position.set(2, GROUND_Y + 0.02, 0);
+    this.scene.add(this.ravenShadow);
 
     window.addEventListener('resize', this.onResize);
     this.init();
@@ -442,6 +461,13 @@ export class ShadowStrikeGame {
     }
 
     this.heroMarker.position.set(this.raven.root.position.x, this.raven.root.position.y + 2.7, 0);
+    if (this.ravenShadow) {
+      const h = Math.max(0, this.raven.root.position.y - GROUND_Y);
+      this.ravenShadow.position.set(this.raven.root.position.x, GROUND_Y + 0.03, 0);
+      const s = Math.max(0.35, 1 - h * 0.12);
+      this.ravenShadow.scale.set(s, s, 1);
+      (this.ravenShadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.18, 0.72 - h * 0.1);
+    }
     this.worldHandles?.update(dt, this.camX);
     this.fx.update(dt);
     this.updateCamera(dt);
